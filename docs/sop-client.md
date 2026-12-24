@@ -3,6 +3,16 @@
 Semua perubahan dilakukan dari Google Sheet. Tidak ada aplikasi lain,
 tidak perlu menghubungi developer.
 
+Di dalam Sheet:
+
+- Tab **Mulai di sini** berisi panduan singkat, link **Perbarui website**, dan
+  arti warna.
+- Tab **🔒 Ringkasan** hanya dibaca. Isinya jumlah kamar `kosong`, `dibooking`,
+  `terisi`, dan harga terendah per lokasi, terisi otomatis oleh rumus.
+- Tab yang boleh diubah: `config`, `lokasi`, `kamar`, dan `denah` (opsional).
+  Sel krem boleh diubah, sel hijau pucat hanya dibaca, dan sel abu-abu
+  terkunci. Catatan tiap kolom muncul saat nama kolom disentuh atau diarahkan.
+
 ## 1. Mengubah status kamar
 
 1. Buka Google Sheet dari HP, pilih tab `kamar`.
@@ -77,7 +87,8 @@ diletakkan muncul di bagian **Belum dipetakan** di bawah denah lantai itu.
 
 ## Kalau ada yang aneh
 
-Buka bookmark **Perbarui website**. Halaman itu menyebutkan:
+Buka bookmark **Perbarui website** (link-nya juga ada di tab **Mulai di
+sini**). Halaman itu menyebutkan:
 
 - **Sumber data**: harus tertulis "Google Sheet (langsung)". Kalau tertulis "Salinan tersimpan, Sheet tidak terjangkau" atau "Data contoh, SHEET_ID belum diisi", berarti website tidak bisa membaca Sheet. Cek File > Share, pastikan masih **Anyone with the link, Viewer**.
 - **Terbaca**: jumlah lokasi dan kamar yang berhasil dibaca.
