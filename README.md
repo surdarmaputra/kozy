@@ -54,10 +54,7 @@ Prefer an agent? Use the prompt above. To do it by hand:
    [`docs/sheet-template.md`](docs/sheet-template.md) explain every column.
    Share it **Anyone with the link > Viewer** and copy the Sheet ID (between
    `/d/` and the next `/` in the link).
-2. **Check the Sheet:**
-   `npm run check:sheet -- "<sheet-link>"`. Fix every printed line until it
-   reports `Sheet OK: ...`. Without an argument it uses `SHEET_ID` from `.env`.
-3. **Run locally:**
+2. **Run locally:**
 
    ```bash
    npm ci
@@ -68,6 +65,10 @@ Prefer an agent? Use the prompt above. To do it by hand:
    Open `http://localhost:3000/purge?secret=<PURGE_SECRET>` and confirm the
    source is **Google Sheet (langsung)**. Without `SHEET_ID`, the app serves the
    sample data in `src/data/snapshot.json` so you can browse the UI immediately.
+
+3. **Check the Sheet:**
+   `npm run check:sheet -- "<sheet-link>"`. Fix every printed line until it
+   reports `Sheet OK: ...`. Without an argument it uses `SHEET_ID` from `.env`.
 
 4. **Deploy** to either host. Both need `SHEET_ID` and `PURGE_SECRET` in their
    environment variables (see below):
