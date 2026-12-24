@@ -16,6 +16,7 @@
     "check": "prettier --check .",
     "test": "vitest run",
     "snapshot": "node --experimental-strip-types --env-file-if-exists=.env scripts/snapshot.mjs",
+    "check:sheet": "node --experimental-strip-types --env-file-if-exists=.env scripts/check-sheet.mjs",
     "typecheck": "tsc --noEmit",
     "verify": "npm run check && npm run lint && npm run typecheck && npm test && npm run build:netlify && npm run build && git diff --exit-code src/routeTree.gen.ts"
   },
