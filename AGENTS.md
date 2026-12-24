@@ -1,21 +1,26 @@
 ---
 title: kozy
-stack: TanStack Start · Tailwind v4 · shadcn/ui · Zod · Vitest · Vercel
+stack: TanStack Start · Tailwind v4 · shadcn/ui · Zod · Vitest · Vercel · Netlify
 ---
 
 A multi-location room catalogue. Availability is read from a Google Sheet at
-request time, server-rendered, cached at Vercel's CDN. The owner edits the
-Sheet from a phone; nothing here redeploys. **The Sheet is the admin panel.**
+request time, server-rendered, cached at the CDN edge (Vercel or Netlify). The
+owner edits the Sheet from a phone; nothing here redeploys. **The Sheet is the
+admin panel.**
 
 ## The loop
 
 `npm run verify` is the single gate. Same steps as CI, same order.
 
 ```
-npm run verify   # check → lint → typecheck → test → build → route-tree drift
-npm run dev      # dev server :3000
-npm run snapshot # SHEET_ID=... refresh the dev seed src/data/snapshot.json
+npm run verify                 # check → lint → typecheck → test → build → route-tree drift
+npm run dev                    # dev server :3000
+npm run snapshot               # SHEET_ID=... refresh the dev seed src/data/snapshot.json
+npm run check:sheet -- <link>  # validate a live Sheet (falls back to SHEET_ID)
 ```
+
+`docs/setup-with-ai.md` is the agent-facing path from an empty machine to a
+live site; keep its commands and Sheet references current.
 
 **Run it after every change. Never report work done without a green run.**
 Never disable or narrow a check to make it pass. If a rule looks wrong, say so;
@@ -32,18 +37,19 @@ do not route around it. A gate bypassed once is bypassed always.
 
 Diff-driven. Load ONLY sections matching changed paths, never a whole doc.
 
-| Changed path                                 | Doc · sections                                                |
-| -------------------------------------------- | ------------------------------------------------------------- |
-| `src/lib/{csv,schema,sheet,select,store}.ts` | architecture.md · #sheet-contract #resilience #server-only    |
-| `src/lib/{catalog,http}.ts`                  | architecture.md · #server-fns #caching                        |
-| `src/routes/**`                              | architecture.md · #routing #caching · conventions.md · #route |
-| `src/components/**`                          | conventions.md · #component #design-tokens #copy              |
-| `src/components/ui/**`                       | conventions.md · #shadcn                                      |
-| `src/data/snapshot.json` · `scripts/**`      | architecture.md · #resilience · conventions.md · #generated   |
-| `docs/**`                                    | conventions.md · #docs-language                               |
-| any new `src/lib/*.ts`                       | testing.md · #unit                                            |
-| `.github/workflows/**`                       | architecture.md · #ci                                         |
-| `vercel.json` · `api/**` · `vite.config.ts`  | architecture.md · #caching #resilience                        |
+| Changed path                                                 | Doc · sections                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------- |
+| `src/lib/{csv,schema,sheet,select,store}.ts`                 | architecture.md · #sheet-contract #resilience #server-only    |
+| `src/lib/check-sheet.ts`                                     | architecture.md · #sheet-contract · testing.md · #unit        |
+| `src/lib/{catalog,http}.ts`                                  | architecture.md · #server-fns #caching                        |
+| `src/routes/**`                                              | architecture.md · #routing #caching · conventions.md · #route |
+| `src/components/**`                                          | conventions.md · #component #design-tokens #copy              |
+| `src/components/ui/**`                                       | conventions.md · #shadcn                                      |
+| `src/data/snapshot.json` · `scripts/**`                      | architecture.md · #resilience · conventions.md · #generated   |
+| `docs/**`                                                    | conventions.md · #docs-language                               |
+| any new `src/lib/*.ts`                                       | testing.md · #unit                                            |
+| `.github/workflows/**`                                       | architecture.md · #ci                                         |
+| `vercel.json` · `netlify.toml` · `api/**` · `vite.config.ts` | architecture.md · #caching #resilience                        |
 
 ## Guardrails
 
@@ -73,6 +79,10 @@ spreadsheet and `docs/` depend on them. Renaming one is a breaking change to a
 file this repo does not control. The three status _values_ are mapped to their
 display label in exactly one place, `statusLabel` in
 `src/components/status-badge.tsx`; read it before adding a status anywhere.
+
+**Run `npm run check:sheet -- <id-or-link>` before deploying a new or edited
+Sheet.** It validates against the same schemas and prints one plain line per
+problem; a missing `denah` tab is only a note.
 
 **A bad row never blanks a page, but wrong data is worse than none.** Rows
 validate one at a time; a failure is skipped and reported at `/purge`, never
@@ -108,6 +118,7 @@ src/
 ├── lib/
 │   ├── csv.ts       RFC 4180 parser (gviz quotes fields)
 │   ├── schema.ts    zod row schemas + per-row parse
+│   ├── check-sheet.ts  pure Sheet validation for `npm run check:sheet`
 │   ├── sheet.ts     SERVER ONLY: fetch, 60s cache, last-good fallback
 │   ├── store.ts     SERVER ONLY: last-good persistence (memory/file)
 │   ├── select.ts    pure selectors, safe to import anywhere
@@ -115,7 +126,11 @@ src/
 │   └── http.ts      sheetCacheHeaders, noStoreHeaders
 ├── data/snapshot.json   dev seed (SHEET_ID unset only); regenerate, never hand-edit
 └── styles.css       ALL design tokens live here
-docs/                 client handover (Indonesian) + harness/ (English)
+docs/                 setup-with-ai.md + client handover (Indonesian) + harness/
+scripts/
+├── make-sheet-template.py  builds the client .xlsx from a JSON snapshot
+├── check-sheet.mjs         fetches the tabs for check-sheet.ts
+└── snapshot.mjs            refreshes the dev seed from the live Sheet
 ```
 
 ## Gotchas
@@ -127,6 +142,12 @@ docs/                 client handover (Indonesian) + harness/ (English)
 - One light theme only. No dark mode, no `prefers-color-scheme` override, no class, no JS, no toggle.
 - `devtools()` stays first in `vite.config.ts`.
 - `.agents/` and `.claude/` are vendored skills; prettier ignores them.
+- Two hosts: Vercel uses `vercel.json` and `api/index.mjs`; Netlify uses
+  `netlify.toml` and `npm run build:netlify` (the normal build is Vercel's).
+- `docs/setup-with-ai.md` is the English agent-facing setup path;
+  `docs/sop-client.md` is the Indonesian owner guide.
+- `my-kost.*` is where guided setup writes `my-kost.json` and
+  `my-kost.xlsx`; they are gitignored and must never be committed.
 
 ## Skills
 
@@ -141,4 +162,6 @@ docs/                 client handover (Indonesian) + harness/ (English)
 - Smallest change that does the job. One concern per change.
 - Say when unsure. A flagged uncertainty beats a confident wrong answer.
 - No scope creep. Don't add a feature because the framework supports it.
-- UI copy is Indonesian. `docs/harness/**`, `README.md`, and code comments stay English; `docs/` client handover stays Indonesian.
+- UI copy is Indonesian. `docs/harness/**`, `docs/setup-with-ai.md`, `README.md`,
+  and code comments stay English; `docs/sop-client.md` and
+  `docs/sheet-template.md` stay Indonesian.
