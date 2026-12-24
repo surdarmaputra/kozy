@@ -90,7 +90,7 @@ header_row(
     ws,
     lok_headers,
     {
-        'slug': 'Alamat halaman. Huruf kecil, tanpa spasi, pakai tanda hubung.\nContoh: batam-centre',
+        'slug': 'Alamat halaman. Huruf kecil, tanpa spasi, pakai tanda hubung.\nContoh: canggu',
         'gmaps_url': 'Tautan Google Maps untuk tombol rute di halaman lokasi.',
         'lat': 'Koordinat untuk peta. Klik kanan titik di Google Maps untuk menyalinnya.',
         'fasilitas': 'Fasilitas bersama, dipisah koma.',
