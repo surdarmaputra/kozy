@@ -87,7 +87,7 @@ this chain — it is sample data, rendered only when `SHEET_ID` is unset.
 carries the fetch and the dev-seed import; `store.ts` carries the file
 persistence. Components import selectors from `src/lib/select.ts`
 instead. Check after changing any of them:
-`grep -l "Pogung\|Batam Centre" dist/client/assets/*.js` must find nothing.
+`grep -l "Pogung\|Kozy Canggu" dist/client/assets/*.js` must find nothing.
 
 **Every catalogue route sends `sheetCacheHeaders`** from `src/lib/http.ts` when
 its loader resolved to data (`noStoreHeaders` when it resolved to `null`). A

@@ -38,11 +38,11 @@ Kartu tipe baru langsung muncul di halaman lokasi.
 
 1. Tab `lokasi`, tambah satu baris di paling bawah.
 2. Isi minimal `slug`, `nama`, `alamat`, dan `aktif` = `TRUE`.
-   `slug` ditulis huruf kecil tanpa spasi, contoh `sekupang`.
+   `slug` ditulis huruf kecil tanpa spasi, contoh `ubud`.
    Kolom `nomor_wa` boleh dikosongkan kalau memakai nomor utama.
 3. Tab `kamar`, tambah baris kamarnya. Kolom `lokasi_slug` pilih dari dropdown.
 4. Buka bookmark **Perbarui website**.
-5. Halaman `/locations/sekupang` langsung ada.
+5. Halaman `/locations/ubud` langsung ada.
 
 ## 5. Menyembunyikan lokasi atau kamar
 

@@ -212,13 +212,13 @@ describe('selectors', () => {
 describe('denahRowSchema', () => {
   it('coerces the shapes a human types and splits sel into ordered tokens', () => {
     const row = denahRowSchema.parse({
-      lokasi_slug: ' Batam-Centre ',
+      lokasi_slug: ' Sanur-Kauh ',
       lantai: ' 2 ',
       baris: '1',
       sel: 'A1, A2 , lorong, . ',
       arah: ' Utara ',
     })
-    expect(row.lokasi_slug).toBe('batam-centre')
+    expect(row.lokasi_slug).toBe('sanur-kauh')
     expect(row.lantai).toBe(2)
     expect(row.sel).toEqual(['A1', 'A2', 'lorong', '.'])
     expect(row.arah).toBe('utara')

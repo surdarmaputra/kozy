@@ -18,18 +18,18 @@ Unggah ke Google Drive, buka dengan Google Sheets, lalu isi datanya.
 
 ## Tab `lokasi`
 
-| Kolom        | Isi                                                                        | Contoh                               |
-| ------------ | -------------------------------------------------------------------------- | ------------------------------------ |
-| `slug`       | Alamat halaman, huruf kecil, tanpa spasi                                   | `batam-centre`                       |
-| `nama`       | Nama lokasi                                                                | `Kozy Batam Centre`                  |
-| `alamat`     | Alamat lengkap                                                             | `Jl. Engku Putri No. 12, Batam Kota` |
-| `gmaps_url`  | Tautan Google Maps untuk tombol rute                                       | `https://maps.google.com/?q=...`     |
-| `lat`, `lng` | Koordinat untuk peta di halaman                                            | `1.1204`, `104.0489`                 |
-| `deskripsi`  | Dua sampai tiga kalimat                                                    |                                      |
-| `fasilitas`  | Fasilitas bersama, dipisah koma                                            | `Wi-Fi, Dapur bersama, Parkir motor` |
-| `nomor_wa`   | Nomor khusus lokasi ini. **Boleh dikosongkan**, nanti memakai `wa_default` | `6281364927150`                      |
-| `foto_urls`  | Dipisah koma, urutan pertama jadi foto utama                               |                                      |
-| `aktif`      | `TRUE` tampil, `FALSE` disembunyikan                                       | `TRUE`                               |
+| Kolom        | Isi                                                                        | Contoh                                                     |
+| ------------ | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `slug`       | Alamat halaman, huruf kecil, tanpa spasi                                   | `canggu`                                                   |
+| `nama`       | Nama lokasi                                                                | `Kozy Canggu`                                              |
+| `alamat`     | Alamat lengkap                                                             | `Jl. Pantai Berawa No. 88, Tibubeneng, Kuta Utara, Badung` |
+| `gmaps_url`  | Tautan Google Maps untuk tombol rute                                       | `https://maps.google.com/?q=...`                           |
+| `lat`, `lng` | Koordinat untuk peta di halaman                                            | `-8.6478`, `115.1385`                                      |
+| `deskripsi`  | Dua sampai tiga kalimat                                                    |                                                            |
+| `fasilitas`  | Fasilitas bersama, dipisah koma                                            | `Wi-Fi, Dapur bersama, Parkir motor`                       |
+| `nomor_wa`   | Nomor khusus lokasi ini. **Boleh dikosongkan**, nanti memakai `wa_default` | `6280000000000`                                            |
+| `foto_urls`  | Dipisah koma, urutan pertama jadi foto utama                               |                                                            |
+| `aktif`      | `TRUE` tampil, `FALSE` disembunyikan                                       | `TRUE`                                                     |
 
 ## Tab `kamar`
 
@@ -39,7 +39,7 @@ denah kamar.
 | Kolom           | Isi                                                                                                        | Contoh                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | `kode`          | Kode kamar, tampil di denah                                                                                | `B3`                          |
-| `lokasi_slug`   | Harus sama persis dengan `slug` di tab `lokasi`                                                            | `batam-centre`                |
+| `lokasi_slug`   | Harus sama persis dengan `slug` di tab `lokasi`                                                            | `canggu`                      |
 | `lantai`        | Angka, menentukan pengelompokan di denah                                                                   | `2`                           |
 | `luas_m2`       | Angka                                                                                                      | `16`                          |
 | `tipe`          | **Nama tipe bebas.** Ditulis sama persis untuk kamar yang setipe                                           | `Deluxe AC`                   |
@@ -78,7 +78,7 @@ belakang.
 
 | Kolom         | Isi                                                                                           | Contoh                       |
 | ------------- | --------------------------------------------------------------------------------------------- | ---------------------------- |
-| `lokasi_slug` | Harus sama persis dengan `slug` di tab `lokasi`                                               | `batam-centre`               |
+| `lokasi_slug` | Harus sama persis dengan `slug` di tab `lokasi`                                               | `canggu`                     |
 | `lantai`      | Angka, sama dengan `lantai` di tab `kamar`                                                    | `1`                          |
 | `baris`       | Urutan baris denah. `1` paling depan, lalu `2`, `3`, dan seterusnya                           | `2`                          |
 | `sel`         | Isi kotak dari kiri ke kanan, dipisah koma                                                    | `A1, A2, lorong, A3, tangga` |
