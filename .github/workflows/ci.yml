@@ -40,8 +40,11 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      # No SHEET_ID here on purpose: the build must succeed against the
+      # No SHEET_ID here on purpose: both builds must succeed against the
       # committed dev seed (source: 'seed'), the same path local dev uses.
+      - name: Build (Netlify)
+        run: npm run build:netlify
+
       - name: Build
         run: npm run build
 

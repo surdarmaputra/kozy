@@ -24,7 +24,13 @@ function savedCatalog(): Catalog {
   }
 }
 
-const ENV_KEYS = ['SHEET_ID', 'CACHE_DIR', 'VERCEL'] as const
+const ENV_KEYS = [
+  'SHEET_ID',
+  'CACHE_DIR',
+  'VERCEL',
+  'NETLIFY',
+  'AWS_LAMBDA_FUNCTION_NAME',
+] as const
 
 describe('getCatalog', () => {
   let dir: string
@@ -63,6 +69,21 @@ describe('getCatalog', () => {
       vi.fn(() => Promise.reject(new Error('network down'))),
     )
     expect(await getCatalog()).toBeNull()
+  })
+
+  it('asks gviz for the header row explicitly', async () => {
+    process.env.SHEET_ID = 'sheet'
+    const urls: Array<string> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        urls.push(String(input))
+        return new Response('slug,nama,aktif\n', { status: 200 })
+      }),
+    )
+    await getCatalog()
+    expect(urls.length).toBeGreaterThan(0)
+    for (const url of urls) expect(url).toContain('headers=1')
   })
 
   it('serves the last saved copy while the Sheet is unreachable', async () => {

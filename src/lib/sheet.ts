@@ -27,7 +27,7 @@ export function sheetId(): string {
 }
 
 function gvizUrl(tab: string): string {
-  return `https://docs.google.com/spreadsheets/d/${sheetId()}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`
+  return `https://docs.google.com/spreadsheets/d/${sheetId()}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`
 }
 
 async function fetchTab(tab: string): Promise<Array<Record<string, string>>> {

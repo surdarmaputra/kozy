@@ -33,7 +33,12 @@ async function waitFor(predicate: () => boolean, ms = 1000): Promise<void> {
   throw new Error('condition not met in time')
 }
 
-const ENV_KEYS = ['CACHE_DIR', 'VERCEL'] as const
+const ENV_KEYS = [
+  'CACHE_DIR',
+  'VERCEL',
+  'NETLIFY',
+  'AWS_LAMBDA_FUNCTION_NAME',
+] as const
 
 describe('store', () => {
   let dir: string

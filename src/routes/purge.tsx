@@ -13,6 +13,7 @@ export const Route = createFileRoute('/purge')({
   headers: () => ({
     'Cache-Control': 'no-store',
     'Vercel-CDN-Cache-Control': 'no-store',
+    'Netlify-CDN-Cache-Control': 'no-store',
     'X-Robots-Tag': 'noindex',
   }),
   head: () => ({
