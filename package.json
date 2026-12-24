@@ -9,6 +9,7 @@
     "dev": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js dev --port 3000",
     "generate-routes": "tsr generate",
     "build": "vite build",
+    "build:netlify": "NETLIFY=true vite build",
     "preview": "vite preview",
     "lint": "eslint",
     "format": "prettier --write . && eslint --fix",
@@ -16,7 +17,7 @@
     "test": "vitest run",
     "snapshot": "node --experimental-strip-types --env-file-if-exists=.env scripts/snapshot.mjs",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run check && npm run lint && npm run typecheck && npm test && npm run build && git diff --exit-code src/routeTree.gen.ts"
+    "verify": "npm run check && npm run lint && npm run typecheck && npm test && npm run build:netlify && npm run build && git diff --exit-code src/routeTree.gen.ts"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
@@ -39,6 +40,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@netlify/vite-plugin-tanstack-start": "^1.4.0",
     "@tailwindcss/typography": "^0.5.16",
     "@tanstack/devtools-vite": "^0.8.5",
     "@tanstack/eslint-config": "^0.4.0",

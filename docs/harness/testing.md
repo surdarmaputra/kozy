@@ -45,8 +45,8 @@ SHEET_ID=broken PURGE_SECRET=x node <serve dist/server/server.js>
   route
 - `/purge` reports source, counts, and skipped rows in plain language — and
   "could not be read" when the Sheet is unreachable and nothing is saved
-- `Vercel-CDN-Cache-Control: max-age=60` is on catalogue routes that resolved to
-  data
+- `Vercel-CDN-Cache-Control: max-age=60` and `Netlify-CDN-Cache-Control:
+public, max-age=60` are on catalogue routes that resolved to data
 - no seed strings in `dist/client/assets/*.js`
 - the one light theme holds even with the OS set to dark, 390px and 1440px, no
   horizontal scroll

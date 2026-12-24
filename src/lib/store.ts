@@ -17,10 +17,15 @@ type Backend = {
   save: (catalog: Catalog) => Promise<void>
 }
 
-// Vercel's filesystem is read-only apart from /tmp, which survives warm
-// invocations of the same instance but not a cold one.
+// Hosted platforms' filesystems are read-only apart from /tmp, which survives
+// warm invocations of the same instance but not a cold one.
 const cacheDir = () =>
-  process.env.CACHE_DIR ?? (process.env.VERCEL ? '/tmp/kozy-cache' : '.cache')
+  process.env.CACHE_DIR ??
+  (process.env.VERCEL ||
+  process.env.NETLIFY ||
+  process.env.AWS_LAMBDA_FUNCTION_NAME
+    ? '/tmp/kozy-cache'
+    : '.cache')
 const catalogFile = () => join(cacheDir(), 'catalog.json')
 
 let lastGood: Catalog | null = null

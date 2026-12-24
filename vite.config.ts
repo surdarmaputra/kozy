@@ -6,13 +6,14 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import netlify from '@netlify/vite-plugin-tanstack-start'
 import { csvToRecords } from './src/lib/csv.ts'
 
 const VIRTUAL_ID = 'virtual:build-snapshot'
 const RESOLVED_ID = '\0' + VIRTUAL_ID
 
 async function fetchTab(sheetId: string, tab: string) {
-  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`
   const response = await fetch(url, { headers: { accept: 'text/csv' } })
   if (!response.ok) throw new Error(`tab "${tab}" ${response.status}`)
   const body = await response.text()
@@ -55,6 +56,7 @@ const config = defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
     devtools(),
+    ...(process.env.NETLIFY ? [netlify()] : []),
     buildSnapshot(),
     tailwindcss(),
     tanstackStart(),

@@ -19,7 +19,7 @@ if (!sheetId) {
 }
 
 async function tab(name) {
-  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}`
   const response = await fetch(url)
   if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`)
   const body = await response.text()

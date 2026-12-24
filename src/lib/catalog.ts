@@ -33,7 +33,7 @@ export const purgeSheetCache = createServerFn({ method: 'GET' })
         ok: false,
         message: 'Fitur perbarui belum diaktifkan',
         detail:
-          'Variabel PURGE_SECRET masih kosong di Vercel. Minta developer mengisinya sekali, setelah itu halaman ini berfungsi.',
+          'Variabel PURGE_SECRET masih kosong di pengaturan hosting. Minta developer mengisinya sekali, setelah itu halaman ini berfungsi.',
       }
     }
 
