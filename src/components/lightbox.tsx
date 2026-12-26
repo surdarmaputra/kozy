@@ -36,6 +36,7 @@ export function Lightbox({
   const [open, setOpen] = useState(false)
   const [scale, setScale] = useState(MIN_SCALE)
   const [dragging, setDragging] = useState(false)
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
   // Fraction of the scrollable image sitting under the viewport centre, captured
   // just before a zoom so the same point stays put afterwards.
@@ -51,6 +52,7 @@ export function Lightbox({
   // also register as a zoom tap.
   const suppressClickRef = useRef(false)
   const full = resolvePhoto(src, 1600)
+  const loaded = loadedSrc === full
 
   useEffect(() => {
     if (!open) setScale(MIN_SCALE)
@@ -193,6 +195,7 @@ export function Lightbox({
               panRef.current = null
               setDragging(false)
             }}
+            aria-busy={!loaded}
             style={{ touchAction: zoomable ? 'none' : 'auto' }}
             className={cn(
               'max-h-[82vh] overflow-auto overscroll-contain rounded-xl bg-card',
@@ -203,10 +206,18 @@ export function Lightbox({
                   : 'cursor-zoom-in',
             )}
           >
+            {loaded ? null : (
+              <div
+                aria-hidden
+                className="h-64 w-full animate-pulse bg-muted sm:h-[60vh]"
+              />
+            )}
             <img
               src={full}
               alt={alt}
               draggable={false}
+              onLoad={() => setLoadedSrc(full)}
+              onError={() => setLoadedSrc(full)}
               onClick={() => {
                 if (suppressClickRef.current) {
                   suppressClickRef.current = false
@@ -216,7 +227,10 @@ export function Lightbox({
                 else if (scale >= MAX_SCALE) zoom(MIN_SCALE - scale)
               }}
               style={{ width: `${scale * 100}%` }}
-              className="mx-auto block h-auto max-w-none object-contain select-none"
+              className={cn(
+                'mx-auto block h-auto max-w-none object-contain select-none',
+                !loaded && 'hidden',
+              )}
             />
           </div>
         </DialogContent>

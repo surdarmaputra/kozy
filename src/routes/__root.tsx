@@ -2,6 +2,7 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
+import { NavigationProgress } from '#/components/navigation-progress'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -37,6 +38,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         >
           Lewati ke konten
         </a>
+        <NavigationProgress />
         {children}
         <TanStackDevtools
           config={{ position: 'bottom-right' }}
