@@ -40,22 +40,20 @@ export function RoomDetailDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-w-md gap-0 overflow-hidden p-0">
+      <DialogContent className="max-w-md gap-0 p-0">
         {room ? (
           <div className="flex flex-col">
-            {room.foto_urls[0] ? (
-              <Photo
-                src={room.foto_urls[0]}
-                alt={`Kamar ${room.kode} di ${lokasi.nama}`}
-                width={720}
-                className="aspect-[16/10] w-full"
-              />
-            ) : null}
+            <Photo
+              src={room.foto_urls[0] ?? ''}
+              alt={`Kamar ${room.kode} di ${lokasi.nama}`}
+              width={720}
+              className="aspect-[16/10] w-full"
+            />
 
-            <div className="flex flex-col gap-4 p-5 sm:p-6">
+            <div className="flex flex-col gap-5 p-5 sm:p-6">
               <DialogHeader className="gap-1.5">
                 <div className="flex items-center justify-between gap-3">
-                  <DialogTitle className="num text-xl">
+                  <DialogTitle className="num text-[1.5625rem]">
                     Kamar {room.kode}
                   </DialogTitle>
                   <StatusBadge status={room.status} />
@@ -65,18 +63,23 @@ export function RoomDetailDialog({
                 </DialogDescription>
               </DialogHeader>
 
-              <dl className="grid grid-cols-3 gap-3">
-                <Fact label="Harga" value={formatRupiah(room.harga_bulanan)} />
+              <dl className="flex flex-wrap items-end gap-x-8 gap-y-3">
+                {room.harga_bulanan > 0 ? (
+                  <Fact
+                    label="Harga per bulan"
+                    value={formatRupiah(room.harga_bulanan)}
+                  />
+                ) : null}
                 <Fact label="Luas" value={`${room.luas_m2} m²`} />
                 <Fact label="Lantai" value={String(room.lantai)} />
               </dl>
 
               {room.fasilitas.length > 0 ? (
-                <ul className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+                <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
                   {room.fasilitas.map((item) => (
                     <li key={item} className="flex items-center gap-2 text-sm">
                       <Check
-                        className="size-4 shrink-0 text-primary"
+                        className="size-4 shrink-0 text-primary-hover"
                         aria-hidden
                       />
                       {item}
@@ -86,22 +89,11 @@ export function RoomDetailDialog({
               ) : null}
 
               {room.catatan ? (
-                <div className="relative flex gap-2.5 rounded-lg border border-status-dibooking/45 bg-status-dibooking-surface p-3">
-                  <span
-                    aria-hidden
-                    className="absolute -top-1.5 -right-1.5 size-3 rounded-full bg-status-dibooking ring-2 ring-background"
-                  />
-                  <StickyNote
-                    className="mt-0.5 size-4 shrink-0 text-status-dibooking"
-                    aria-hidden
-                  />
-                  <div className="text-sm">
-                    <p className="font-semibold text-status-dibooking">
-                      Catatan
-                    </p>
-                    <p className="mt-0.5 leading-relaxed text-foreground">
-                      {room.catatan}
-                    </p>
+                <div className="flex gap-3 rounded-lg bg-secondary p-4">
+                  <StickyNote className="mt-0.5 size-5 shrink-0" aria-hidden />
+                  <div>
+                    <p className="font-semibold">Catatan</p>
+                    <p className="text-muted-foreground">{room.catatan}</p>
                   </div>
                 </div>
               ) : null}
@@ -110,31 +102,25 @@ export function RoomDetailDialog({
                 {room.status === 'terisi' ? (
                   <Button
                     disabled
-                    className="h-11 w-full"
+                    className="h-12 w-full"
                     aria-label="Kamar ini sudah terisi dan tidak bisa dibooking"
                   >
                     Kamar sudah terisi
                   </Button>
                 ) : (
-                  <Button
-                    asChild
-                    className="group h-11 w-full gap-2 transition-transform active:scale-[0.98]"
-                  >
+                  <Button asChild className="h-12 w-full">
                     <a
                       href={waLinkForRoom(lokasi, room, fallbackNumber)}
                       target="_blank"
                       rel="noreferrer"
                     >
-                      <MessageCircle
-                        className="cta-icon size-4 transition-transform group-hover:scale-110"
-                        aria-hidden
-                      />
+                      <MessageCircle aria-hidden />
                       Chat via WhatsApp
                     </a>
                   </Button>
                 )}
                 <DialogClose asChild>
-                  <Button variant="outline" className="h-11 w-full">
+                  <Button variant="secondary" className="h-12 w-full">
                     Tutup
                   </Button>
                 </DialogClose>
@@ -150,8 +136,10 @@ export function RoomDetailDialog({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="num mt-0.5 text-sm font-bold">{value}</dd>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="num font-display text-[1.375rem] leading-tight font-bold tracking-tight">
+        {value}
+      </dd>
     </div>
   )
 }

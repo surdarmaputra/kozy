@@ -40,33 +40,35 @@ export function TypeDetailDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-w-md gap-0 overflow-hidden p-0">
+      <DialogContent className="max-w-md gap-0 p-0">
         {tipe ? (
           <div className="flex flex-col">
-            {tipe.foto ? (
-              <Photo
-                src={tipe.foto}
-                alt={`Kamar ${tipe.nama} di ${lokasi.nama}`}
-                width={720}
-                className="aspect-[16/10] w-full"
-              />
-            ) : null}
+            <Photo
+              src={tipe.foto}
+              alt={`Kamar ${tipe.nama} di ${lokasi.nama}`}
+              width={720}
+              className="aspect-[16/10] w-full"
+            />
 
-            <div className="flex flex-col gap-4 p-5 sm:p-6">
+            <div className="flex flex-col gap-5 p-5 sm:p-6">
               <DialogHeader className="gap-1.5">
-                <DialogTitle className="text-xl">{tipe.nama}</DialogTitle>
+                <DialogTitle className="text-[1.5625rem]">
+                  {tipe.nama}
+                </DialogTitle>
                 <DialogDescription>{lokasi.nama}</DialogDescription>
               </DialogHeader>
 
-              <dl className="grid grid-cols-3 gap-3">
-                <Fact
-                  label="Harga"
-                  value={
-                    tipe.hargaMin === tipe.hargaMax
-                      ? formatRupiah(tipe.hargaMin)
-                      : `${formatRupiah(tipe.hargaMin)}+`
-                  }
-                />
+              <dl className="flex flex-wrap items-end gap-x-8 gap-y-3">
+                {tipe.hargaMin > 0 ? (
+                  <Fact
+                    label="Harga per bulan"
+                    value={
+                      tipe.hargaMin === tipe.hargaMax
+                        ? formatRupiah(tipe.hargaMin)
+                        : `${formatRupiah(tipe.hargaMin)}+`
+                    }
+                  />
+                ) : null}
                 <Fact label="Luas" value={`${formatRange(tipe)} m²`} />
                 <Fact
                   label="Tersedia"
@@ -75,11 +77,11 @@ export function TypeDetailDialog({
               </dl>
 
               {tipe.fasilitas.length > 0 ? (
-                <ul className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+                <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
                   {tipe.fasilitas.map((item) => (
                     <li key={item} className="flex items-center gap-2 text-sm">
                       <Check
-                        className="size-4 shrink-0 text-primary"
+                        className="size-4 shrink-0 text-primary-hover"
                         aria-hidden
                       />
                       {item}
@@ -89,24 +91,18 @@ export function TypeDetailDialog({
               ) : null}
 
               <div className="mt-1 flex flex-col gap-2">
-                <Button
-                  asChild
-                  className="group h-11 w-full gap-2 transition-transform active:scale-[0.98]"
-                >
+                <Button asChild className="h-12 w-full">
                   <a
                     href={waLinkForType(lokasi, tipe, fallbackNumber)}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <MessageCircle
-                      className="cta-icon size-4 transition-transform group-hover:scale-110"
-                      aria-hidden
-                    />
+                    <MessageCircle aria-hidden />
                     Chat via WhatsApp
                   </a>
                 </Button>
                 <DialogClose asChild>
-                  <Button variant="outline" className="h-11 w-full">
+                  <Button variant="secondary" className="h-12 w-full">
                     Tutup
                   </Button>
                 </DialogClose>
@@ -122,8 +118,10 @@ export function TypeDetailDialog({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="num mt-0.5 text-sm font-bold">{value}</dd>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="num font-display text-[1.375rem] leading-tight font-bold tracking-tight">
+        {value}
+      </dd>
     </div>
   )
 }
