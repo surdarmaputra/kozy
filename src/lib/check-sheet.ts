@@ -1,7 +1,12 @@
 import { csvToRecords, parseCsv } from './csv.ts'
 import {
+  canonicalColumn,
+  canonicalRecords,
   configRowSchema,
   denahRowSchema,
+  isHexColor,
+  isValidBahasa,
+  isValidIso4217,
   kamarSchema,
   lokasiSchema,
   parseRows,
@@ -20,38 +25,15 @@ export type SheetCheckResult = {
   counts: { lokasi: number; kamar: number; denah: number }
 }
 
-const REQUIRED_TABS = ['config', 'lokasi', 'kamar'] as const
+const REQUIRED_TABS = ['config', 'lokasi'] as const
 
-/** Mirrors the frozen tab contract in docs/harness/architecture.md. */
+/** Only the columns a template cannot work without. Everything else is
+ *  optional; a missing kamar tab is a note, not an error. */
 const REQUIRED_COLUMNS: Record<SheetTabName, ReadonlyArray<string>> = {
   config: ['key', 'value'],
-  lokasi: [
-    'slug',
-    'nama',
-    'alamat',
-    'gmaps_url',
-    'lat',
-    'lng',
-    'deskripsi',
-    'fasilitas',
-    'nomor_wa',
-    'foto_urls',
-    'aktif',
-  ],
-  kamar: [
-    'kode',
-    'lokasi_slug',
-    'lantai',
-    'luas_m2',
-    'tipe',
-    'harga_bulanan',
-    'status',
-    'fasilitas',
-    'foto_urls',
-    'catatan',
-    'aktif',
-  ],
-  denah: ['lokasi_slug', 'lantai', 'baris', 'sel', 'arah'],
+  lokasi: ['slug', 'nama'],
+  kamar: ['kode', 'lokasi_slug', 'status'],
+  denah: [],
 }
 
 const PLACEHOLDER_WA = '6280000000000'
@@ -61,6 +43,8 @@ type ParsedTab = {
   records: Array<Record<string, string>>
 }
 
+type ConfigEntry = { row: number; value: string }
+
 /** Accepts a raw Sheet ID or a full Google Sheets link. */
 export function extractSheetId(input: string): string {
   const value = input.trim()
@@ -68,14 +52,14 @@ export function extractSheetId(input: string): string {
   return match ? match[1] : value
 }
 
-function parseTab(csv: string): ParsedTab {
+function parseTab(tab: SheetTabName, csv: string): ParsedTab {
   const rows = parseCsv(csv).filter((row) =>
     row.some((cell) => cell.trim() !== ''),
   )
   const headers = (rows[0] ?? [])
-    .map((header) => header.trim().toLowerCase())
+    .map((header) => canonicalColumn(tab, header))
     .filter(Boolean)
-  return { headers, records: csvToRecords(csv) }
+  return { headers, records: canonicalRecords(tab, csvToRecords(csv)) }
 }
 
 function tabFailure(result: TabResult): string | null {
@@ -87,32 +71,87 @@ function tabFailure(result: TabResult): string | null {
 }
 
 function checkWaDefault(
-  records: Array<Record<string, string>>,
+  last: Map<string, ConfigEntry>,
   errors: Array<string>,
 ): void {
-  // Same key normalisation and last-wins lookup as sheet.ts toConfig().
-  const entries = records
-    .map((record, index) => ({
-      row: index + 2,
-      key: record.key.trim().toLowerCase(),
-      value: record.value.trim(),
-    }))
-    .filter((entry) => entry.key === 'wa_default')
-  const entry = entries.at(-1)
+  const entry = last.get('wa_default')
   if (!entry) {
     errors.push('config: wa_default row is missing or empty')
     return
   }
   if (entry.value === '') {
     errors.push(`config row ${entry.row}: wa_default is empty`)
-  } else if (!entry.value.startsWith('62')) {
-    errors.push(
-      `config row ${entry.row}: wa_default must start with 62 (got "${entry.value}")`,
-    )
-  } else if (entry.value === PLACEHOLDER_WA) {
+    return
+  }
+  const digits = entry.value.replace(/[^0-9]/g, '')
+  if (digits === PLACEHOLDER_WA) {
     errors.push(
       `config row ${entry.row}: wa_default is still the placeholder ${PLACEHOLDER_WA}`,
     )
+    return
+  }
+  if (digits.startsWith('0')) {
+    errors.push(
+      `config row ${entry.row}: wa_default must not start with 0 (use a country code, got "${entry.value}")`,
+    )
+    return
+  }
+  if (digits.length < 8 || digits.length > 15) {
+    errors.push(
+      `config row ${entry.row}: wa_default must be 8-15 digits (got "${entry.value}")`,
+    )
+  }
+}
+
+function checkConfig(
+  records: Array<Record<string, string>>,
+  errors: Array<string>,
+): void {
+  // Same key normalisation and last-wins lookup as sheet.ts toConfig().
+  const last = new Map<string, ConfigEntry>()
+  records.forEach((record, index) => {
+    const key = record.key.trim().toLowerCase()
+    if (!key) return
+    last.set(key, { row: index + 2, value: record.value.trim() })
+  })
+
+  checkWaDefault(last, errors)
+
+  const checks: Array<{
+    key: string
+    valid: (value: string) => boolean
+    message: string
+  }> = [
+    {
+      key: 'bahasa',
+      valid: isValidBahasa,
+      message: 'bahasa must be id or en',
+    },
+    {
+      key: 'mata_uang',
+      valid: isValidIso4217,
+      message: 'mata_uang must be a valid ISO 4217 code',
+    },
+    {
+      key: 'warna_utama',
+      valid: isHexColor,
+      message: 'warna_utama must be #rrggbb',
+    },
+    {
+      key: 'warna_aksen',
+      valid: isHexColor,
+      message: 'warna_aksen must be #rrggbb',
+    },
+  ]
+
+  for (const check of checks) {
+    const entry = last.get(check.key)
+    if (!entry || entry.value === '') continue
+    if (!check.valid(entry.value)) {
+      errors.push(
+        `config row ${entry.row}: ${check.message} (got "${entry.value}")`,
+      )
+    }
   }
 }
 
@@ -141,39 +180,54 @@ export function checkSheet(tabs: SheetTabs): SheetCheckResult {
     return { errors, notes, counts }
   }
 
+  const unusable = new Set<SheetTabName>()
+
   for (const entry of failedRequired) {
     errors.push(
       `${entry.tab}: sheet is not shared or unreachable (${entry.failure})`,
     )
+    unusable.add(entry.tab)
   }
 
-  const unusable = new Set<SheetTabName>(
-    failedRequired.map((entry) => entry.tab),
-  )
+  const kamarFailure = tabFailure(tabs.kamar)
+  if (kamarFailure) {
+    errors.push(`kamar: sheet is not shared or unreachable (${kamarFailure})`)
+    unusable.add('kamar')
+  }
 
   const denahFailure = tabFailure(tabs.denah)
   if (denahFailure) {
-    notes.push(`denah: tab not found or unreadable, skipped (optional)`)
+    notes.push('denah: tab not found or unreadable, skipped (optional)')
     unusable.add('denah')
   }
 
   const tables: Partial<Record<SheetTabName, ParsedTab>> = {}
 
-  for (const tab of [...REQUIRED_TABS, 'denah'] as const) {
+  for (const tab of ['config', 'lokasi', 'kamar', 'denah'] as const) {
     if (unusable.has(tab)) continue
     const raw = tabs[tab]
     if (!raw.ok) continue
 
-    const parsed = parseTab(raw.csv)
-    const requiredColumns = REQUIRED_COLUMNS[tab]
+    const parsed = parseTab(tab, raw.csv)
     const present = new Set(parsed.headers)
+
+    if (tab === 'denah') {
+      if (!present.has('sel')) {
+        notes.push('denah: tab not found, skipped (optional)')
+        continue
+      }
+      tables.denah = parsed
+      continue
+    }
+
+    const requiredColumns = REQUIRED_COLUMNS[tab]
     const missing = requiredColumns.filter((column) => !present.has(column))
 
     // gviz returns the first tab for an unknown tab name, so a header that
     // matches none of the expected columns means the tab is missing/renamed.
     if (missing.length === requiredColumns.length) {
-      if (tab === 'denah') {
-        notes.push('denah: tab not found, skipped (optional)')
+      if (tab === 'kamar') {
+        notes.push('kamar: tab not found, skipped (optional)')
       } else {
         errors.push(
           `${tab}: tab is missing or renamed (expected columns: ${requiredColumns.join(', ')})`,
@@ -187,7 +241,7 @@ export function checkSheet(tabs: SheetTabs): SheetCheckResult {
       for (const column of missing) {
         errors.push(`${tab}: missing required column "${column}"`)
       }
-      if (tab !== 'denah') unusable.add(tab)
+      unusable.add(tab)
       continue
     }
 
@@ -198,7 +252,7 @@ export function checkSheet(tabs: SheetTabs): SheetCheckResult {
     const skipped: Array<string> = []
     parseRows(configRowSchema, tables.config.records, 'config', skipped)
     errors.push(...skipped)
-    checkWaDefault(tables.config.records, errors)
+    checkConfig(tables.config.records, errors)
   }
 
   const lokasiSlugs = new Set<string>()

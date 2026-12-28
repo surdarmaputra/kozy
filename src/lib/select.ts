@@ -1,5 +1,12 @@
 import type { Arah, Catalog, DenahRow, Kamar, Lokasi } from './schema'
 
+function compareFloors(a: number | null, b: number | null): number {
+  if (a === b) return 0
+  if (a === null) return 1
+  if (b === null) return -1
+  return a - b
+}
+
 export type LokasiSummary = Lokasi & {
   kamarKosong: number
   kamarTotal: number
@@ -9,7 +16,10 @@ export type LokasiSummary = Lokasi & {
 export function roomsFor(catalog: Catalog, slug: string): Array<Kamar> {
   return catalog.kamar
     .filter((room) => room.aktif && room.lokasi_slug === slug)
-    .sort((a, b) => a.lantai - b.lantai || a.kode.localeCompare(b.kode, 'id'))
+    .sort(
+      (a, b) =>
+        compareFloors(a.lantai, b.lantai) || a.kode.localeCompare(b.kode, 'id'),
+    )
 }
 
 export function activeLokasi(catalog: Catalog): Array<LokasiSummary> {
@@ -44,15 +54,15 @@ export function findLokasi(catalog: Catalog, slug: string): Lokasi | undefined {
 
 export function groupByFloor(
   rooms: Array<Kamar>,
-): Array<{ lantai: number; rooms: Array<Kamar> }> {
-  const floors = new Map<number, Array<Kamar>>()
+): Array<{ lantai: number | null; rooms: Array<Kamar> }> {
+  const floors = new Map<number | null, Array<Kamar>>()
   rooms.forEach((room) => {
     const bucket = floors.get(room.lantai) ?? []
     bucket.push(room)
     floors.set(room.lantai, bucket)
   })
   return [...floors.entries()]
-    .sort((a, b) => a[0] - b[0])
+    .sort((a, b) => compareFloors(a[0], b[0]))
     .map(([lantai, list]) => ({ lantai, rooms: list }))
 }
 

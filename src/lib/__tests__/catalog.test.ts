@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { csvToRecords, parseCsv } from '../csv'
-import { denahRowSchema, kamarSchema, lokasiSchema, parseRows } from '../schema'
+import {
+  canonicalConfigKey,
+  canonicalRecords,
+  denahRowSchema,
+  kamarSchema,
+  lokasiSchema,
+  parseRows,
+} from '../schema'
 import {
   activeLokasi,
   floorPlansFor,
@@ -32,6 +39,11 @@ describe('csvToRecords', () => {
     const records = csvToRecords('Kode, Status \nA1, kosong \n\n')
     expect(records).toEqual([{ kode: 'A1', status: 'kosong' }])
   })
+
+  it('strips the optional marker from headers in any casing', () => {
+    const records = csvToRecords('Nama (Opsional), Alamat (optional)\nA, B\n')
+    expect(records).toEqual([{ nama: 'A', alamat: 'B' }])
+  })
 })
 
 describe('kamarSchema', () => {
@@ -62,6 +74,189 @@ describe('kamarSchema', () => {
     expect(kamarSchema.parse({ ...row, status: 'renovasi' }).status).toBe(
       'terisi',
     )
+  })
+
+  it.each([
+    ['1.250.000', 1250000],
+    ['1,250,000', 1250000],
+    ['1,250', 1250],
+    ['1.250', 1250],
+    ['1.250,50', 1250.5],
+    ['1,250.50', 1250.5],
+    ['Rp 1.450.000', 1450000],
+  ])('parses the price %s as %d', (value, expected) => {
+    expect(
+      kamarSchema.parse({ ...row, harga_bulanan: value }).harga_bulanan,
+    ).toBe(expected)
+  })
+
+  it('parses blank lantai as null, not 0', () => {
+    expect(kamarSchema.parse({ ...row, lantai: ' ' }).lantai).toBeNull()
+  })
+
+  it('shows a row when aktif is missing and hides a blank aktif cell', () => {
+    const { aktif: _drop, ...withoutAktif } = row
+    expect(kamarSchema.parse(withoutAktif).aktif).toBe(true)
+    expect(kamarSchema.parse({ ...row, aktif: '' }).aktif).toBe(false)
+  })
+})
+
+describe('lokasiSchema', () => {
+  it('parses coordinates with a dot always as a decimal point', () => {
+    const lokasi = lokasiSchema.parse({
+      slug: 'melati',
+      nama: 'Kos Melati',
+      lat: '-8.6478',
+      lng: '115.138',
+    })
+    expect(lokasi.lat).toBe(-8.6478)
+    expect(lokasi.lng).toBe(115.138)
+  })
+
+  it('keeps the second-language columns and their English aliases', () => {
+    const [record] = canonicalRecords('lokasi', [
+      {
+        slug: 'melati',
+        nama: 'Kos Melati',
+        description: 'Dekat pantai',
+        description_id: 'Dekat pantai',
+        description_en: 'Near the beach',
+        facilities: 'Wi-Fi',
+        facilities_en: 'Wi-Fi, Parking',
+        active: 'TRUE',
+      },
+    ])
+    const lokasi = lokasiSchema.parse(record)
+    expect(lokasi.deskripsi).toBe('Dekat pantai')
+    expect(lokasi.deskripsi_id).toBe('Dekat pantai')
+    expect(lokasi.deskripsi_en).toBe('Near the beach')
+    expect(lokasi.fasilitas).toEqual(['Wi-Fi'])
+    expect(lokasi.fasilitas_en).toEqual(['Wi-Fi', 'Parking'])
+  })
+})
+
+describe('kamar translations', () => {
+  it('keeps the second-language columns and their English aliases', () => {
+    const [record] = canonicalRecords('kamar', [
+      {
+        code: 'A1',
+        location_slug: 'melati',
+        status: 'kosong',
+        type: 'Standard',
+        type_id: 'Standard',
+        type_en: 'Standard Room',
+        notes: 'Dekat pintu',
+        notes_id: 'Dekat pintu',
+        notes_en: 'Near the door',
+        facilities: 'Kasur',
+        facilities_en: 'Bed, Wardrobe',
+      },
+    ])
+    const room = kamarSchema.parse(record)
+    expect(room.tipe_en).toBe('Standard Room')
+    expect(room.tipe_id).toBe('Standard')
+    expect(room.catatan_id).toBe('Dekat pintu')
+    expect(room.catatan_en).toBe('Near the door')
+    expect(room.fasilitas_en).toEqual(['Bed', 'Wardrobe'])
+  })
+})
+
+describe('English aliases', () => {
+  it('canonicalises lokasi columns and values before zod', () => {
+    const skipped: Array<string> = []
+    const indo = lokasiSchema.parse({
+      slug: 'melati',
+      nama: 'Kos Melati',
+      alamat: 'Jl. Melati No. 1',
+      deskripsi: 'Dekat pantai',
+      fasilitas: 'Wi-Fi, AC',
+      nomor_wa: '628123',
+      aktif: 'TRUE',
+    })
+    const [record] = canonicalRecords('lokasi', [
+      {
+        slug: 'melati',
+        name: 'Kos Melati',
+        address: 'Jl. Melati No. 1',
+        description: 'Dekat pantai',
+        facilities: 'Wi-Fi, AC',
+        whatsapp: '628123',
+        active: 'TRUE',
+      },
+    ])
+    expect(parseRows(lokasiSchema, [record], 'lokasi', skipped)[0]).toEqual(
+      indo,
+    )
+  })
+
+  it('canonicalises kamar columns and status values before zod', () => {
+    const skipped: Array<string> = []
+    const indo = kamarSchema.parse({
+      kode: 'A1',
+      lokasi_slug: 'melati',
+      lantai: '2',
+      luas_m2: '12',
+      tipe: 'Deluxe AC',
+      harga_bulanan: '1500000',
+      status: 'kosong',
+      fasilitas: 'AC, Kasur',
+      catatan: 'Dekat pintu',
+      aktif: 'TRUE',
+    })
+    const [record] = canonicalRecords('kamar', [
+      {
+        code: 'A1',
+        location_slug: 'Melati',
+        floor: '2',
+        size_m2: '12',
+        type: 'Deluxe AC',
+        monthly_price: '1500000',
+        status: 'available',
+        facilities: 'AC, Kasur',
+        notes: 'Dekat pintu',
+        active: 'TRUE',
+      },
+    ])
+    expect(parseRows(kamarSchema, [record], 'kamar', skipped)[0]).toEqual(indo)
+  })
+
+  it('canonicalises denah columns, direction and plan markers before zod', () => {
+    const skipped: Array<string> = []
+    const indo = denahRowSchema.parse({
+      lokasi_slug: 'melati',
+      lantai: '1',
+      baris: '2',
+      sel: 'pintu, A1, lorong, .',
+      arah: 'utara',
+    })
+    const [record] = canonicalRecords('denah', [
+      {
+        location_slug: 'melati',
+        floor: '1',
+        row: '2',
+        cells: 'door, A1, corridor, .',
+        direction: 'north',
+      },
+    ])
+    expect(parseRows(denahRowSchema, [record], 'denah', skipped)[0]).toEqual(
+      indo,
+    )
+  })
+
+  it('canonicalises config keys and strips optional markers', () => {
+    expect(canonicalConfigKey('whatsapp (opsional)')).toBe('wa_default')
+    expect(canonicalConfigKey('office_address')).toBe('alamat_kantor')
+    expect(canonicalConfigKey('main_language')).toBe('bahasa')
+    expect(canonicalConfigKey('currency')).toBe('mata_uang')
+    expect(canonicalConfigKey('main_color')).toBe('warna_utama')
+    expect(canonicalConfigKey('accent_color')).toBe('warna_aksen')
+    expect(canonicalConfigKey('headline')).toBe('judul_utama')
+    expect(canonicalConfigKey('rooms_heading_en')).toBe('judul_kamar_en')
+    expect(canonicalConfigKey('availability_heading')).toBe(
+      'judul_ketersediaan',
+    )
+    expect(canonicalConfigKey('contact_heading')).toBe('judul_kontak')
+    expect(canonicalConfigKey('contact_text_id')).toBe('teks_kontak_id')
   })
 })
 
@@ -208,6 +403,39 @@ describe('selectors', () => {
     const floors = groupByFloor(roomsFor(catalogFixture(), 'seturan'))
     expect(floors.map((floor) => floor.lantai)).toEqual([1, 2])
     expect(floors[0].rooms.map((room) => room.kode)).toEqual(['S11', 'S12'])
+  })
+
+  it('sorts rooms and floors with a blank lantai last', () => {
+    const skipped: Array<string> = []
+    const rooms = parseRows(
+      kamarSchema,
+      [
+        { kode: 'B1', lokasi_slug: 'x', lantai: '2', status: 'kosong' },
+        { kode: 'N1', lokasi_slug: 'x', lantai: '', status: 'kosong' },
+        { kode: 'A1', lokasi_slug: 'x', lantai: '1', status: 'kosong' },
+      ],
+      'kamar',
+      skipped,
+    )
+    const catalog: Catalog = {
+      ...catalogFixture(),
+      lokasi: parseRows(
+        lokasiSchema,
+        [{ slug: 'x', nama: 'Kozy X' }],
+        'lokasi',
+        skipped,
+      ),
+      kamar: rooms,
+      denah: [],
+    }
+    const ordered = roomsFor(catalog, 'x')
+    expect(ordered.map((room) => room.kode)).toEqual(['A1', 'B1', 'N1'])
+    expect(ordered[2].lantai).toBeNull()
+    expect(groupByFloor(ordered).map((floor) => floor.lantai)).toEqual([
+      1,
+      2,
+      null,
+    ])
   })
 })
 

@@ -7,20 +7,12 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import netlify from '@netlify/vite-plugin-tanstack-start'
+import { fetchSheetTabs } from './src/lib/tabs.ts'
 import { csvToRecords } from './src/lib/csv.ts'
+import { canonicalRecords } from './src/lib/schema.ts'
 
 const VIRTUAL_ID = 'virtual:build-snapshot'
 const RESOLVED_ID = '\0' + VIRTUAL_ID
-
-async function fetchTab(sheetId: string, tab: string) {
-  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`
-  const response = await fetch(url, { headers: { accept: 'text/csv' } })
-  if (!response.ok) throw new Error(`tab "${tab}" ${response.status}`)
-  const body = await response.text()
-  if (body.trimStart().startsWith('<'))
-    throw new Error(`tab "${tab}" did not return CSV, check the Sheet sharing`)
-  return csvToRecords(body)
-}
 
 /** Bakes the Sheet as it reads at build time into the server bundle, so a cold
  *  instance during a Sheet outage still serves real data instead of the
@@ -35,13 +27,26 @@ function buildSnapshot(): Plugin {
       const sheetId = process.env.SHEET_ID
       if (!sheetId) return 'export default null'
       try {
-        const [config, lokasi, kamar, denah] = await Promise.all([
-          fetchTab(sheetId, 'config'),
-          fetchTab(sheetId, 'lokasi'),
-          fetchTab(sheetId, 'kamar'),
-          fetchTab(sheetId, 'denah').catch(() => []),
-        ])
-        return `export default ${JSON.stringify({ config, lokasi, kamar, denah })}`
+        const tabs = await fetchSheetTabs(sheetId)
+        if (!tabs.config.ok) throw new Error(`config: ${tabs.config.error}`)
+        if (!tabs.lokasi.ok) throw new Error(`lokasi: ${tabs.lokasi.error}`)
+        if (!tabs.kamar.ok) throw new Error(`kamar: ${tabs.kamar.error}`)
+        if (tabs.config.csv.trim() === '')
+          throw new Error('the config tab is missing')
+        const read = (tab: 'config' | 'lokasi' | 'kamar' | 'denah') => {
+          const result = tabs[tab]
+          if (!result.ok || result.csv.trim() === '') return []
+          return canonicalRecords(tab, csvToRecords(result.csv))
+        }
+        const payload = {
+          config: read('config'),
+          lokasi: read('lokasi'),
+          kamar: read('kamar'),
+          denah: read('denah'),
+        }
+        if (payload.lokasi.length === 0)
+          throw new Error('the lokasi tab is empty')
+        return `export default ${JSON.stringify(payload)}`
       } catch (error) {
         this.warn(
           `build snapshot unavailable, deploying without it: ${String(error)}`,
