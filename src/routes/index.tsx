@@ -1,16 +1,21 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowRight } from 'lucide-react'
+import { useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { Check } from 'lucide-react'
+import { BuildingWindows } from '#/components/building-windows'
 import { CatalogUnavailable } from '#/components/catalog-unavailable'
 import { ContactSection } from '#/components/contact-section'
-import { LocationCard } from '#/components/location-card'
 import { Photo } from '#/components/photo'
+import { RoomTypeCard } from '#/components/room-type-card'
 import { SiteFooter } from '#/components/site-footer'
 import { SiteHeader } from '#/components/site-header'
+import { TypeDetailDialog } from '#/components/type-detail-dialog'
 import { Button } from '#/components/ui/button'
 import { loadCatalog } from '#/lib/catalog'
 import { formatRupiah } from '#/lib/format'
 import { noStoreHeaders, sheetCacheHeaders } from '#/lib/http'
-import { activeLokasi } from '#/lib/select'
+import { resolvePhoto } from '#/lib/photo'
+import { activeLokasi, homeTypesFor, sharedFacilities } from '#/lib/select'
+import type { HomeType, LokasiSummary } from '#/lib/select'
 
 export const Route = createFileRoute('/')({
   loader: () => loadCatalog(),
@@ -21,6 +26,9 @@ export const Route = createFileRoute('/')({
     const description =
       loaderData?.config.tagline ??
       'Setiap kamar dan status ketersediaannya, diperbarui langsung dari Google Sheet.'
+    const image = loaderData
+      ? resolvePhoto(heroPhotoFor(activeLokasi(loaderData)))
+      : ''
     return {
       meta: [
         { title: `${brand} | Katalog kamar kos` },
@@ -28,6 +36,7 @@ export const Route = createFileRoute('/')({
         { property: 'og:type', content: 'website' },
         { property: 'og:title', content: brand },
         { property: 'og:description', content: description },
+        ...(image ? [{ property: 'og:image', content: image }] : []),
         { name: 'twitter:card', content: 'summary_large_image' },
       ],
     }
@@ -35,171 +44,208 @@ export const Route = createFileRoute('/')({
   component: Home,
 })
 
+const sectionHeading =
+  'text-[2.1875rem] leading-[1.05] md:text-5xl md:leading-[1.05]'
+
+function heroPhotoFor(lokasi: Array<LokasiSummary>): string {
+  return lokasi.find((item) => item.foto_urls.length > 0)?.foto_urls[0] ?? ''
+}
+
 function Home() {
   const catalog = Route.useLoaderData()
   if (!catalog) return <CatalogUnavailable />
 
+  const { config } = catalog
   const lokasi = activeLokasi(catalog)
-  const single = lokasi.length === 1
-
+  const types = homeTypesFor(catalog)
   const totalKosong = lokasi.reduce((sum, item) => sum + item.kamarKosong, 0)
-  const prices = lokasi
-    .map((item) => item.hargaMulai)
-    .filter((price) => price > 0)
-  const hargaTerendah = prices.length > 0 ? Math.min(...prices) : 0
-  const heroPhoto =
-    lokasi.find((item) => item.foto_urls.length > 0)?.foto_urls[0] ?? ''
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <SiteHeader brand={catalog.config.brand} />
+      <SiteHeader brand={config.brand} tone="lamp" />
 
       <main id="konten" className="flex-1">
-        <section className="mx-auto grid w-full max-w-6xl gap-10 px-4 pt-10 pb-14 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14 lg:pt-24">
-          <div>
-            <h1 className="reveal text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              {catalog.config.brand}
-            </h1>
-            <p className="reveal mt-5 max-w-lg text-base leading-relaxed text-muted-foreground [animation-delay:80ms] sm:text-lg">
-              {catalog.config.tagline}
-            </p>
-            <div className="reveal mt-8 [animation-delay:160ms]">
-              {single && lokasi[0] ? (
-                <Button
-                  asChild
-                  size="lg"
-                  className="group h-12 gap-2 px-7 text-base transition-transform active:scale-[0.98]"
-                >
-                  <Link to="/locations/$slug" params={{ slug: lokasi[0].slug }}>
-                    Lihat kamar
-                    <ArrowRight className="cta-arrow size-5" aria-hidden />
-                  </Link>
-                </Button>
-              ) : (
-                <Button
-                  asChild
-                  size="lg"
-                  className="group h-12 gap-2 px-7 text-base transition-transform active:scale-[0.98]"
-                >
-                  <a href="#locations">
-                    Lihat lokasi
-                    <ArrowRight className="cta-arrow size-5" aria-hidden />
-                  </a>
-                </Button>
-              )}
-            </div>
-          </div>
-
-          <div className="reveal overflow-hidden rounded-xl [animation-delay:120ms]">
-            <Photo
-              src={heroPhoto}
-              alt={`Bangunan ${lokasi[0]?.nama ?? catalog.config.brand}`}
-              width={1400}
-              priority
-              className="aspect-[4/3] w-full lg:aspect-[5/4]"
-            />
-          </div>
-        </section>
-
-        <section aria-label="Ringkasan ketersediaan" className="bg-card">
-          <dl className="mx-auto grid w-full max-w-6xl grid-cols-3 divide-x divide-border/60 px-4 sm:px-6">
-            <Stat label="Lokasi" value={String(lokasi.length)} />
-            <Stat label="Kamar tersedia" value={String(totalKosong)} accent />
-            <Stat label="Mulai" value={formatRupiah(hargaTerendah)} />
-          </dl>
-        </section>
+        <Hero
+          brand={config.brand}
+          tagline={config.tagline}
+          photo={heroPhotoFor(lokasi)}
+          totalKosong={totalKosong}
+          hargaMulai={types.length > 0 ? types[0].harga : 0}
+        />
 
         <section
-          id="locations"
-          className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-20"
+          id="kamar"
+          className="mx-auto w-full max-w-page scroll-mt-17 px-5 py-15 sm:scroll-mt-20 sm:px-10 md:py-24"
         >
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            {single ? 'Lokasi' : 'Pilih lokasi'}
-          </h2>
-          <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">
-            Nomor WhatsApp bisa berbeda tiap lokasi. Semua tombol chat di situs
-            ini sudah mengarah ke nomor yang tepat.
+          <h2 className={sectionHeading}>Pilih kamarmu</h2>
+          <p className="mt-4 max-w-[65ch] text-muted-foreground">
+            {roomsIntro(types.length, totalKosong)}
           </p>
-
-          {lokasi.length === 0 ? (
-            <p className="mt-10 rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
-              Belum ada data lokasi. Silakan coba lagi sebentar.
-            </p>
-          ) : (
-            <div
-              className={
-                single
-                  ? 'reveal mt-10'
-                  : 'reveal mt-10 grid gap-5 md:grid-cols-2'
-              }
-            >
-              {lokasi.map((item) => (
-                <LocationCard key={item.slug} lokasi={item} wide={single} />
-              ))}
-            </div>
-          )}
+          {types.length > 0 ? (
+            <RoomList types={types} fallbackNumber={config.wa_default} />
+          ) : null}
         </section>
 
-        <section className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 sm:pb-20">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Cara kerjanya
-          </h2>
-          <ol className="mt-10 max-w-2xl">
-            {steps.map((step) => (
-              <li
-                key={step.title}
-                className="border-t border-border py-7 last:border-b"
-              >
-                <h3 className="text-lg font-semibold">{step.title}</h3>
-                <p className="mt-1.5 leading-relaxed text-muted-foreground">
-                  {step.body}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <div id="locations" className="scroll-mt-17 sm:scroll-mt-20">
+          <BuildingWindows catalog={catalog} />
+        </div>
+
+        <SharedFacilities lokasi={lokasi} />
       </main>
 
-      <ContactSection waNumber={catalog.config.wa_default} />
-      <SiteFooter config={catalog.config} lokasi={lokasi} />
+      <ContactSection waNumber={config.wa_default} />
+      <SiteFooter config={config} lokasi={lokasi} />
     </div>
   )
 }
 
-const steps = [
-  {
-    title: 'Buka halaman lokasi',
-    body: 'Alamat, fasilitas bersama, peta, dan denah kamar semua ada di satu halaman.',
-  },
-  {
-    title: 'Baca denah kamar',
-    body: 'Tiap kamar diberi warna sesuai status: tersedia, dibooking, atau terisi.',
-  },
-  {
-    title: 'Ketuk kamar untuk lihat detail',
-    body: 'Harga, luas, dan catatan kamar muncul di satu kotak, lengkap dengan tombol WhatsApp yang kode kamarnya sudah tertulis.',
-  },
-]
-
-function Stat({
-  label,
-  value,
-  accent = false,
+function Hero({
+  brand,
+  tagline,
+  photo,
+  totalKosong,
+  hargaMulai,
 }: {
-  label: string
-  value: string
-  accent?: boolean
+  brand: string
+  tagline: string
+  photo: string
+  totalKosong: number
+  hargaMulai: number
 }) {
   return (
-    <div className="px-2 py-6 text-center sm:py-8">
-      <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>
-      <dd
-        className={`num mt-1 text-base font-bold tracking-tight sm:text-2xl ${
-          accent ? 'text-status-kosong' : ''
-        }`}
-      >
-        {value}
-      </dd>
-    </div>
+    <section className="overflow-clip bg-lamp">
+      <div className="mx-auto grid w-full max-w-page gap-7.5 px-5 pt-3 pb-11 sm:px-10 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12 lg:pt-7 lg:pb-18">
+        <div>
+          {/* The em width holds the three-line break at every size. */}
+          <h1 className="max-w-[6.4em] text-[2.8125rem] leading-[0.98] sm:text-6xl sm:leading-[0.98] xl:text-[4.75rem] xl:leading-[0.98]">
+            Kamar kos yang rasanya seperti pulang
+          </h1>
+          <p className="mt-4 max-w-[33rem] text-lamp-muted text-pretty lg:mt-6 lg:text-[1.1875rem]">
+            {tagline}
+          </p>
+          <div className="mt-6 flex flex-col gap-x-6 gap-y-3.5 sm:flex-row sm:items-center lg:mt-8 lg:max-xl:gap-x-4">
+            <Button asChild size="lg" className="h-15 px-6.5 text-lg">
+              <a href="#kamar">
+                {totalKosong > 0
+                  ? `Lihat ${totalKosong} kamar tersedia`
+                  : 'Lihat kamar'}
+              </a>
+            </Button>
+            {hargaMulai > 0 ? (
+              <p>
+                <span className="block text-base leading-snug text-lamp-muted">
+                  Mulai
+                </span>{' '}
+                <span className="num block font-display text-[1.375rem] leading-tight font-bold tracking-tight whitespace-nowrap">
+                  {formatRupiah(hargaMulai)} / bulan
+                </span>
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <Photo
+          src={photo}
+          alt={`Suasana ${brand}`}
+          width={1200}
+          priority
+          className="aspect-[35/33] w-full rounded-2xl shadow-2xl shadow-lamp-muted/30 sm:aspect-[16/10] lg:aspect-auto lg:h-150"
+        />
+      </div>
+    </section>
+  )
+}
+
+function roomsIntro(typeCount: number, totalKosong: number): string {
+  if (typeCount === 0)
+    return 'Belum ada data kamar. Silakan coba lagi sebentar.'
+  if (totalKosong === 0)
+    return 'Semua kamar sedang penuh. Kirim pesan untuk tanya kapan ada yang tersedia lagi.'
+  return 'Semua tipe di bawah ini masih punya kamar tersedia.'
+}
+
+function RoomList({
+  types,
+  fallbackNumber,
+}: {
+  types: Array<HomeType>
+  fallbackNumber: string
+}) {
+  const [selected, setSelected] = useState<HomeType | null>(null)
+
+  return (
+    <>
+      <ul className="mt-9 grid gap-x-7 gap-y-10 md:mt-10 md:grid-cols-2 md:gap-y-11 xl:grid-cols-6">
+        {types.map((item, index) => {
+          const featured = index < 2
+          return (
+            <li
+              key={`${item.lokasi.slug}/${item.tipe.slug}`}
+              className={featured ? 'xl:col-span-3' : 'xl:col-span-2'}
+            >
+              <RoomTypeCard
+                item={item}
+                fallbackNumber={fallbackNumber}
+                featured={featured}
+                onShowDetail={() => setSelected(item)}
+              />
+            </li>
+          )
+        })}
+      </ul>
+      <TypeDetailDialog
+        tipe={selected?.tipe ?? null}
+        lokasi={(selected ?? types[0]).lokasi}
+        fallbackNumber={fallbackNumber}
+        onClose={() => setSelected(null)}
+      />
+    </>
+  )
+}
+
+function SharedFacilities({ lokasi }: { lokasi: Array<LokasiSummary> }) {
+  const facilities = sharedFacilities(lokasi)
+  if (facilities.length === 0) return null
+
+  const pictured = lokasi.find((item) => item.foto_urls.length > 1) ?? lokasi[0]
+  const photo = pictured.foto_urls[1] ?? heroPhotoFor(lokasi)
+
+  return (
+    <section className="mx-auto grid w-full max-w-page gap-8 px-5 py-15 sm:px-10 md:py-24 lg:grid-cols-[1.15fr_1fr] lg:gap-18">
+      <Photo
+        src={photo}
+        alt={`Suasana ${pictured.nama}`}
+        width={1200}
+        className="aspect-[7/5] w-full rounded-2xl"
+      />
+      <div>
+        <h2 className={sectionHeading}>
+          {lokasi.length === 1 ? (
+            'Dipakai bersama'
+          ) : (
+            <>
+              Dipakai bersama,{' '}
+              <span className="block">
+                {lokasi.length === 2 ? 'di kedua lokasi' : 'di semua lokasi'}
+              </span>
+            </>
+          )}
+        </h2>
+        <ul className="mt-5 lg:mt-6">
+          {facilities.map((name) => (
+            <li
+              key={name}
+              className="flex items-center gap-3.5 border-b border-border py-3.5 text-lg"
+            >
+              <Check
+                className="size-5 shrink-0 text-primary-hover"
+                aria-hidden
+              />
+              {name}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   )
 }

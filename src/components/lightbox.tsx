@@ -100,14 +100,16 @@ export function Lightbox({
         onClick={() => setOpen(true)}
         aria-label={`Perbesar foto: ${alt}`}
         className={cn(
-          'group relative block w-full cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          'group relative block w-full cursor-pointer overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           className,
         )}
       >
-        {children}
+        <span className="block h-full transition-transform duration-700 ease-home group-hover:scale-[1.035] motion-reduce:transform-none">
+          {children}
+        </span>
         <span
           aria-hidden
-          className="pointer-events-none absolute right-2 bottom-2 flex size-8 items-center justify-center rounded-full bg-background/85 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="pointer-events-none absolute right-3 bottom-3 grid size-9 place-items-center rounded-sm bg-background text-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
           <ZoomIn className="size-4" />
         </span>
@@ -116,22 +118,22 @@ export function Lightbox({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           showCloseButton={false}
-          className="max-w-[min(96vw,1200px)] gap-0 border-0 bg-transparent p-0 shadow-none sm:max-w-[min(96vw,1200px)]"
+          className="max-w-[min(96vw,1200px)] gap-0 overflow-visible rounded-none bg-transparent p-0 shadow-none sm:max-w-[min(96vw,1200px)]"
         >
           <DialogTitle className="sr-only">{alt}</DialogTitle>
 
           <div className="mb-2 flex items-center justify-end gap-1.5">
-            <div className="flex items-center rounded-full bg-background shadow-md">
+            <div className="flex items-center rounded-lg bg-background">
               <button
                 type="button"
                 onClick={() => zoom(-STEP)}
                 disabled={scale <= MIN_SCALE}
                 aria-label="Perkecil"
-                className="flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors enabled:hover:bg-lit disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <Minus className="size-4" aria-hidden />
               </button>
-              <span className="num w-12 text-center text-xs font-semibold text-foreground">
+              <span className="num w-12 text-center text-sm font-semibold text-foreground">
                 {Math.round(scale * 100)}%
               </span>
               <button
@@ -139,14 +141,14 @@ export function Lightbox({
                 onClick={() => zoom(STEP)}
                 disabled={scale >= MAX_SCALE}
                 aria-label="Perbesar"
-                className="flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors enabled:hover:bg-lit disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <Plus className="size-4" aria-hidden />
               </button>
             </div>
             <DialogClose
               aria-label="Tutup"
-              className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-background text-foreground shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="flex size-11 cursor-pointer items-center justify-center rounded-lg bg-background text-foreground transition-colors hover:bg-lit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <X className="size-4" aria-hidden />
             </DialogClose>
@@ -195,10 +197,11 @@ export function Lightbox({
               panRef.current = null
               setDragging(false)
             }}
+            tabIndex={0}
             aria-busy={!loaded}
             style={{ touchAction: zoomable ? 'none' : 'auto' }}
             className={cn(
-              'max-h-[82vh] overflow-auto overscroll-contain rounded-xl bg-card',
+              'max-h-[82vh] overflow-auto overscroll-contain rounded-xl bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               dragging
                 ? 'cursor-grabbing'
                 : zoomable

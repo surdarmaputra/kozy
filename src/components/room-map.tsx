@@ -1,6 +1,12 @@
 'use client'
 
-import { ArrowUp, DoorClosed, Footprints, MoveVertical } from 'lucide-react'
+import {
+  ArrowUp,
+  DoorClosed,
+  Footprints,
+  MoveVertical,
+  StickyNote,
+} from 'lucide-react'
 import {
   Popover,
   PopoverContent,
@@ -47,18 +53,15 @@ export function RoomMap({
   const hasNotes = rooms.some((room) => room.catatan !== '')
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <StatusLegend hasNotes={hasNotes} />
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 space-y-7">
         {floors.map((floor) => {
           const plan = plans?.find((item) => item.lantai === floor.lantai)
           return (
-            <div
-              key={floor.lantai}
-              className="card-soft rounded-xl bg-card p-4 sm:p-5"
-            >
+            <div key={floor.lantai} className="border-t pt-5">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold text-muted-foreground">
+                <p className="font-semibold">
                   Lantai <span className="num">{floor.lantai}</span>
                 </p>
                 {plan && plan.arah !== '' ? <Compass arah={plan.arah} /> : null}
@@ -109,7 +112,7 @@ function PlanGrid({
       <div
         role="group"
         aria-label={`Denah lantai ${plan.lantai}`}
-        className="overflow-x-auto pb-1"
+        className="-m-1 overflow-x-auto p-1"
       >
         <div className="w-max min-w-full space-y-2">
           {plan.rows.map((row, rowIndex) => (
@@ -130,7 +133,7 @@ function PlanGrid({
 
       {plan.unmapped.length > 0 ? (
         <div className="mt-3 border-t border-dashed border-border pt-3">
-          <p className="text-[0.7rem] font-semibold text-muted-foreground">
+          <p className="text-sm font-semibold text-muted-foreground">
             Belum dipetakan
           </p>
           <ul className="mt-2 flex flex-wrap gap-2">
@@ -195,24 +198,43 @@ function RoomOrDimmed({
 }
 
 const tileStatus: Record<Kamar['status'], string> = {
-  kosong: 'border-status-kosong/45 bg-status-kosong-surface text-status-kosong',
+  kosong: 'border-transparent bg-status-kosong-surface text-status-kosong',
   dibooking:
-    'border-status-dibooking/45 bg-status-dibooking-surface text-status-dibooking',
-  terisi: 'border-border bg-status-terisi-surface text-status-terisi',
+    'border-status-dibooking bg-status-dibooking-surface text-status-dibooking',
+  terisi: 'border-transparent bg-status-terisi-surface text-status-terisi',
+}
+
+/** Hover feedback for the tiles that open. Only a lit window lifts. */
+const tileHover: Record<Kamar['status'], string> = {
+  kosong: 'hover:-translate-y-[3px] active:translate-y-0',
+  dibooking: 'hover:bg-lit',
+  terisi: 'hover:border-status-terisi',
 }
 
 const tileShell =
-  'relative flex h-16 w-[4.5rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border text-center'
+  'relative flex h-16 w-[4.5rem] shrink-0 flex-col items-center rounded-md border text-center leading-tight'
 
+/** Code and size sit low, like a window sill, which leaves the top corner free
+ *  for the note icon. The icon stays inside the tile: the plan scrolls sideways,
+ *  so anything hanging over the edge of the first row is cut off. */
 function TileFace({ room }: { room: Kamar }) {
   return (
     <>
-      <span className="num text-sm font-bold">{room.kode}</span>
-      <span className="num text-[0.65rem]">{room.luas_m2} m²</span>
+      <span
+        className={cn(
+          'num relative text-sm leading-tight font-bold',
+          room.catatan && 'pr-4',
+        )}
+      >
+        {room.kode}
+      </span>
+      <span className="num relative text-xs leading-tight">
+        {room.luas_m2} m²
+      </span>
       {room.catatan ? (
-        <span
+        <StickyNote
+          className="absolute top-1.5 right-1.5 size-3.5"
           aria-hidden
-          className="absolute -top-1 -right-1 size-2.5 rounded-full bg-status-dibooking ring-2 ring-card"
         />
       ) : null}
     </>
@@ -220,7 +242,11 @@ function TileFace({ room }: { room: Kamar }) {
 }
 
 function RoomTile({ room, onOpen }: { room: Kamar; onOpen: () => void }) {
-  const summary = `${room.kode} · ${room.tipe} · ${formatRupiah(room.harga_bulanan)}`
+  const summary = [
+    room.kode,
+    room.tipe,
+    ...(room.harga_bulanan > 0 ? [formatRupiah(room.harga_bulanan)] : []),
+  ].join(' · ')
 
   return (
     <button
@@ -233,7 +259,8 @@ function RoomTile({ room, onOpen }: { room: Kamar; onOpen: () => void }) {
       className={cn(
         tileShell,
         tileStatus[room.status],
-        'cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0',
+        tileHover[room.status],
+        'cursor-pointer justify-end pb-1.5 transition duration-200 ease-home',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
       )}
     >
@@ -252,11 +279,17 @@ function DimmedTile({ room, typeLabel }: { room: Kamar; typeLabel: string }) {
         aria-label={message}
         className={cn(
           tileShell,
-          tileStatus[room.status],
-          'cursor-help opacity-30',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:opacity-60',
+          'cursor-help justify-end border-transparent bg-transparent pb-1.5 text-foreground',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         )}
       >
+        <span
+          aria-hidden
+          className={cn(
+            'absolute inset-0 rounded-md border opacity-35',
+            tileStatus[room.status],
+          )}
+        />
         <TileFace room={room} />
       </PopoverTrigger>
       <PopoverContent className="w-auto max-w-[15rem] px-3 py-2 text-sm">
@@ -278,7 +311,7 @@ function MarkerCell({ marker }: { marker: PlanMarker }) {
     return (
       <span
         aria-label="Lorong"
-        className="flex h-16 w-[4.5rem] shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-muted text-[0.65rem] font-medium text-muted-foreground"
+        className="flex h-16 w-[4.5rem] shrink-0 items-center justify-center rounded-md bg-muted/50 text-xs text-muted-foreground"
       >
         Lorong
       </span>
@@ -294,13 +327,10 @@ function MarkerCell({ marker }: { marker: PlanMarker }) {
   return (
     <span
       aria-label={markerLabel[marker]}
-      className={cn(
-        tileShell,
-        'border-border bg-secondary text-secondary-foreground',
-      )}
+      className={cn(tileShell, 'justify-center gap-0.5 text-muted-foreground')}
     >
       <Icon className="size-4" aria-hidden />
-      <span className="text-[0.65rem] font-medium">{markerLabel[marker]}</span>
+      <span className="text-xs">{markerLabel[marker]}</span>
     </span>
   )
 }
@@ -310,10 +340,10 @@ function SpotCell({ label }: { label: string }) {
     <span
       className={cn(
         tileShell,
-        'border-dashed border-border bg-secondary/60 px-1 text-muted-foreground',
+        'justify-center border-dashed px-1 text-muted-foreground',
       )}
     >
-      <span className="text-[0.65rem] leading-tight font-medium break-words">
+      <span className="max-w-full text-xs leading-tight break-words">
         {label}
       </span>
     </span>
@@ -331,14 +361,14 @@ function Compass({ arah }: { arah: string }) {
   return (
     <span
       title={`Arah atas denah menghadap ${arah}`}
-      className="flex items-center gap-1 rounded-md bg-secondary px-1.5 py-1 text-[0.65rem] font-semibold text-secondary-foreground"
+      className="flex items-center gap-1 text-sm text-muted-foreground"
     >
       <ArrowUp
-        className="size-3"
+        className="size-4"
         style={{ transform: `rotate(${arahRotation[arah] ?? 0}deg)` }}
         aria-hidden
       />
-      <span className="uppercase">{arah}</span>
+      <span className="capitalize">{arah}</span>
     </span>
   )
 }

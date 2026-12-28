@@ -34,8 +34,10 @@ export function waLinkForType(
   const number = lokasi.nomor_wa || fallbackNumber
   const message = [
     `Halo, saya mau tanya kamar tipe ${tipe.nama} di ${lokasi.nama}.`,
-    `Mulai ${formatRupiah(tipe.hargaMin)} per bulan.`,
+    tipe.hargaMin > 0 && `Mulai ${formatRupiah(tipe.hargaMin)} per bulan.`,
     'Apakah masih ada yang tersedia?',
-  ].join(' ')
+  ]
+    .filter(Boolean)
+    .join(' ')
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`
 }

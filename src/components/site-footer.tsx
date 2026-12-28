@@ -12,10 +12,10 @@ export function SiteFooter({
 }) {
   return (
     <footer className="border-t border-border bg-background">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr]">
+      <div className="mx-auto grid w-full max-w-page gap-10 px-5 py-14 sm:px-10 md:grid-cols-[1.4fr_1fr]">
         <div>
-          <p className="flex items-center gap-2 text-lg font-bold tracking-tight">
-            <Logo label={config.brand} className="size-7" />
+          <p className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight">
+            <Logo label={config.brand} className="size-8 text-lg" />
             {config.brand}
           </p>
           {config.alamat_kantor ? (
@@ -54,7 +54,7 @@ export function SiteFooter({
       </div>
 
       <div>
-        <p className="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-muted-foreground sm:px-6">
+        <p className="mx-auto w-full max-w-page px-5 pb-8 text-sm text-muted-foreground sm:px-10">
           © {new Date().getFullYear()} {config.brand}. Harga dan ketersediaan
           bisa berubah, konfirmasi dulu lewat WhatsApp sebelum berkunjung.
         </p>

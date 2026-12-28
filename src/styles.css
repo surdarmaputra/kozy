@@ -1,5 +1,5 @@
-@import '@fontsource-variable/plus-jakarta-sans';
-@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/gabarito';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
@@ -9,59 +9,76 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  Palette: warm stone neutrals with one accent, a deep leaf green.
-  The accent is the only saturated hue on the page. Room status is the one
-  exception and it is semantic, not decorative: green reads available, amber
-  reads held, neutral reads taken.
-  Radius: one soft scale. Cards, buttons, badges and inputs all share it.
+  Palette: "Lampu menyala", see docs/design/direction.md. A lamp yellow, a deep
+  night green and white; no cream ground and no further accent hue.
+  Status is semantic and never colour alone: available is a solid lamp fill,
+  held is outlined, taken is flat, and each has its own icon.
+  Radius follows the object: tag, window, button, room photo, hero photo.
 */
 :root {
   --radius: 0.875rem;
 
-  --background: oklch(0.985 0.004 92);
-  --foreground: oklch(0.216 0.012 75);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.216 0.012 75);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.216 0.012 75);
+  --lamp: #ffd873;
+  --lamp-muted: #354a35;
+  --lit: #ffe08a;
+  --night: #123b2f;
+  --night-foreground: #ffffff;
+  --night-muted: #c4dacf;
+  --wall: #1c4d3e;
+  --roof: #2b6552;
+  --window-dibooking: #8a6a2c;
+  --window-terisi: #0c2c23;
 
-  --primary: oklch(0.475 0.107 158);
-  --primary-foreground: oklch(0.985 0.008 150);
-  --secondary: oklch(0.955 0.008 92);
-  --secondary-foreground: oklch(0.3 0.014 75);
-  --muted: oklch(0.955 0.008 92);
-  --muted-foreground: oklch(0.508 0.014 75);
-  --accent: oklch(0.94 0.02 158);
-  --accent-foreground: oklch(0.36 0.09 158);
+  --background: #ffffff;
+  --foreground: #17302a;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+
+  --primary: var(--night);
+  --primary-foreground: var(--night-foreground);
+  --primary-hover: #0f6b49;
+  --secondary: #eef4ee;
+  --secondary-foreground: var(--foreground);
+  --muted: #eef4ee;
+  --muted-foreground: #4c635a;
+  --accent: #eef4ee;
+  --accent-foreground: var(--foreground);
   --destructive: oklch(0.55 0.19 27);
-  --destructive-foreground: oklch(0.985 0.004 92);
 
-  --border: oklch(0.905 0.008 88);
-  --input: oklch(0.885 0.008 88);
-  --ring: oklch(0.475 0.107 158);
+  --border: #d6e2d8;
+  --ring: var(--primary-hover);
 
-  /* Availability semantics, shared by badges, room tiles and legends. */
-  --status-kosong: oklch(0.475 0.107 158);
-  --status-kosong-surface: oklch(0.955 0.032 158);
-  --status-dibooking: oklch(0.56 0.115 65);
-  --status-dibooking-surface: oklch(0.958 0.038 80);
-  --status-terisi: oklch(0.52 0.01 75);
-  --status-terisi-surface: oklch(0.945 0.006 88);
-
-  --sidebar: oklch(0.985 0.004 92);
-  --sidebar-foreground: oklch(0.216 0.012 75);
-  --sidebar-primary: oklch(0.475 0.107 158);
-  --sidebar-primary-foreground: oklch(0.985 0.008 150);
-  --sidebar-accent: oklch(0.955 0.008 92);
-  --sidebar-accent-foreground: oklch(0.3 0.014 75);
-  --sidebar-border: oklch(0.905 0.008 88);
-  --sidebar-ring: oklch(0.475 0.107 158);
+  /* Availability on a white ground: badges, room tiles and legends. */
+  --status-kosong: var(--night);
+  --status-kosong-surface: var(--lamp);
+  --status-dibooking: #7a5c22;
+  --status-dibooking-surface: #fff8e3;
+  --status-terisi: var(--muted-foreground);
+  --status-terisi-surface: #e3ebe5;
 }
 
 @theme inline {
-  --font-sans:
-    'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Gabarito Variable', 'Figtree Variable', sans-serif;
+
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --tracking-tight: -0.015em;
+  --ease-home: cubic-bezier(0.16, 1, 0.3, 1);
+  --container-page: 75rem;
+
+  --color-lamp: var(--lamp);
+  --color-lamp-muted: var(--lamp-muted);
+  --color-lit: var(--lit);
+  --color-night: var(--night);
+  --color-night-foreground: var(--night-foreground);
+  --color-night-muted: var(--night-muted);
+  --color-wall: var(--wall);
+  --color-roof: var(--roof);
+  --color-window-dibooking: var(--window-dibooking);
+  --color-window-terisi: var(--window-terisi);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -71,6 +88,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -78,9 +96,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
-  --color-input: var(--input);
   --color-ring: var(--ring);
 
   --color-status-kosong: var(--status-kosong);
@@ -90,19 +106,12 @@
   --color-status-terisi: var(--status-terisi);
   --color-status-terisi-surface: var(--status-terisi-surface);
 
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-
-  --radius-sm: calc(var(--radius) - 6px);
+  /* tag 10, window 11, button 14, room photo 24, hero photo 32 */
+  --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 3px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 10px);
+  --radius-2xl: calc(var(--radius) + 18px);
 }
 
 @layer base {
@@ -110,124 +119,52 @@
     @apply border-border outline-ring/50;
   }
 
-  html {
-    scroll-behavior: smooth;
-  }
-
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family: var(--font-sans);
+    @apply bg-background font-sans text-base text-foreground antialiased;
     font-synthesis-weight: none;
     text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold tracking-tight text-balance;
+  }
+
+  ::selection {
+    @apply bg-lit text-foreground;
   }
 
   /* Prices, room codes and square metres are compared column to column.
      Tabular figures keep them from dancing. */
   .num {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-feature-settings: 'tnum';
   }
 }
 
-/* One entrance move, used sparingly on first paint. A short fade and a small
-   rise, nothing that delays reading. The reduced-motion block below collapses
-   it, and `both` keeps the element hidden only for the split second before it
-   plays. Stagger with an inline or arbitrary `animation-delay`. */
+/* One entrance move: the lit window switches on as it scrolls into view. The
+   element's own fill is the lit state, so it simply stays lit where scroll
+   timelines are missing or reduced motion is asked for. */
 @layer utilities {
-  @keyframes kozy-reveal {
+  @keyframes kozy-lamp-on {
     from {
-      opacity: 0;
-      transform: translateY(0.5rem);
-    }
-    to {
-      opacity: 1;
-      transform: none;
+      background-color: var(--window-terisi);
+      color: var(--night-muted);
     }
   }
 
-  .reveal {
-    animation-name: kozy-reveal;
-    animation-duration: 0.55s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-fill-mode: both;
-  }
-
-  /* Soft elevation instead of a hard border. One shadow, tinted with the text
-     hue so it never reads as a grey box on the warm ground. */
-  .card-soft {
-    box-shadow:
-      0 1px 2px oklch(0.216 0.012 75 / 0.05),
-      0 6px 16px -6px oklch(0.216 0.012 75 / 0.08);
-  }
-
-  .card-soft-hover:hover {
-    box-shadow:
-      0 1px 2px oklch(0.216 0.012 75 / 0.06),
-      0 12px 30px -8px oklch(0.216 0.012 75 / 0.16);
-  }
-
-  /* CTA attention: the icon rings once every few seconds, mostly at rest.
-     Hover pauses the loop and the button's own transform takes over. */
-  @keyframes kozy-cta-ring {
-    0%,
-    72%,
-    100% {
-      transform: rotate(0);
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .lamp-on {
+        animation: kozy-lamp-on var(--ease-home) both;
+        animation-timeline: view();
+        animation-range: entry 60% cover 30%;
+      }
     }
-    78% {
-      transform: rotate(-12deg);
-    }
-    84% {
-      transform: rotate(9deg);
-    }
-    90% {
-      transform: rotate(-4deg);
-    }
-    95% {
-      transform: rotate(0);
-    }
-  }
-
-  .cta-icon {
-    animation: kozy-cta-ring 4.5s ease-in-out infinite;
-    transform-origin: 50% 62%;
-  }
-
-  .group:hover .cta-icon {
-    animation-play-state: paused;
-  }
-
-  /* CTA nudge: an arrow that drifts forward on the same slow cadence. */
-  @keyframes kozy-cta-nudge {
-    0%,
-    68%,
-    100% {
-      transform: translateX(0);
-    }
-    80% {
-      transform: translateX(3px);
-    }
-    90% {
-      transform: translateX(0);
-    }
-  }
-
-  .cta-arrow {
-    animation: kozy-cta-nudge 4s ease-in-out infinite;
-  }
-
-  .group:hover .cta-arrow {
-    transform: translateX(3px);
-    animation-play-state: paused;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   *,
   *::before,
   *::after {

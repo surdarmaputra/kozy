@@ -1,0 +1,41 @@
+{
+  "base": "https://kozy-navy.vercel.app",
+  "pages": [
+    {
+      "path": "/",
+      "status": 200,
+      "title": "Kozy Bali | Katalog kamar kos",
+      "description": "Kamar kos bulanan di Bali. Status tiap kamar diperbarui begitu berubah, jadi yang tampil tersedia memang benar-benar tersedia.",
+      "canonical": null,
+      "robots": null,
+      "lang": "id",
+      "hreflang": {},
+      "h1": ["Kozy Bali"],
+      "schema": []
+    },
+    {
+      "path": "/locations/dalung",
+      "status": 200,
+      "title": "Kozy Dalung | Kamar kos di Dalung Permai",
+      "description": "7 kamar tersedia di Kozy Dalung, Dalung Permai, Kuta Utara, Badung, Bali. Lihat denah kamar, harga, dan fasilitas tiap tipe, lalu chat via WhatsApp.",
+      "canonical": null,
+      "robots": null,
+      "lang": "id",
+      "hreflang": {},
+      "h1": ["Kozy Dalung"],
+      "schema": []
+    },
+    {
+      "path": "/locations/denpasar",
+      "status": 200,
+      "title": "Kozy Denpasar | Kamar kos di Denpasar Barat",
+      "description": "5 kamar tersedia di Kozy Denpasar, Denpasar Barat, Bali. Lihat denah kamar, harga, dan fasilitas tiap tipe, lalu chat via WhatsApp.",
+      "canonical": null,
+      "robots": null,
+      "lang": "id",
+      "hreflang": {},
+      "h1": ["Kozy Denpasar"],
+      "schema": []
+    }
+  ]
+}

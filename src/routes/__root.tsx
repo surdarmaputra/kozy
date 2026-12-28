@@ -2,7 +2,6 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
-import { NavigationProgress } from '#/components/navigation-progress'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -10,7 +9,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { name: 'theme-color', content: '#1f6f4d' },
+      { name: 'theme-color', content: '#123b2f' },
       { title: 'Kozy | Katalog kamar kos' },
     ],
     links: [
@@ -34,11 +33,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body>
         <a
           href="#konten"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
+          className="fixed top-3 left-3 z-50 -translate-y-24 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform duration-150 focus:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
         >
           Lewati ke konten
         </a>
-        <NavigationProgress />
         {children}
         <TanStackDevtools
           config={{ position: 'bottom-right' }}

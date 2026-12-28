@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { DoorClosed, MessageCircle, Ruler } from 'lucide-react'
+import { DoorClosed, MessageCircle, StickyNote } from 'lucide-react'
 import { Lightbox } from '#/components/lightbox'
 import { Photo } from '#/components/photo'
 import { RoomDetailDialog } from '#/components/room-detail-dialog'
@@ -10,7 +10,7 @@ import { TypeDetailDialog } from '#/components/type-detail-dialog'
 import { Button } from '#/components/ui/button'
 import { formatRupiah } from '#/lib/format'
 import { cn } from '#/lib/utils'
-import { waLinkForType } from '#/lib/wa'
+import { waLinkForLokasi, waLinkForType } from '#/lib/wa'
 import type { Kamar, Lokasi } from '#/lib/schema'
 import type { FloorPlan, RoomType } from '#/lib/select'
 
@@ -23,7 +23,7 @@ const FACILITY_LIMIT = 6
  * "Lihat detail" on the summary and a tap on any lit room open the same detail
  * dialog. Nothing to scroll between, nothing to navigate away to. On a phone
  * the type list is a scrolling row above the map; from `lg` it is a rail on the
- * left with the map sticky beside it.
+ * left that stays in view while the floors scroll past.
  */
 export function RoomPicker({
   types,
@@ -44,13 +44,15 @@ export function RoomPicker({
 
   if (types.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
+      <div className="rounded-xl bg-secondary px-6 py-15 text-center">
         <DoorClosed
           className="mx-auto size-8 text-muted-foreground"
           aria-hidden
         />
-        <p className="mt-4 font-semibold">Belum ada kamar yang terdaftar</p>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-4 font-display text-[1.5625rem] leading-tight font-bold tracking-tight">
+          Belum ada kamar yang terdaftar
+        </p>
+        <p className="mx-auto mt-2 max-w-[45ch] text-muted-foreground">
           Data kamar untuk lokasi ini belum diisi. Kirim pesan WhatsApp untuk
           menanyakan ketersediaan terbaru.
         </p>
@@ -63,19 +65,19 @@ export function RoomPicker({
 
   return (
     <div>
-      <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+      <h2 className="text-[2.1875rem] leading-[1.05] md:text-5xl md:leading-[1.05]">
         Pilih kamar
       </h2>
-      <p className="mt-2 max-w-xl leading-relaxed text-muted-foreground">
+      <p className="mt-4 max-w-[60ch] text-muted-foreground">
         Ketuk tipe untuk menyorotnya di denah. Ketuk kamar untuk lihat harga,
         catatan, dan tombol WhatsApp.
       </p>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:gap-8">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 md:mt-10 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:gap-16">
         <div
           role="group"
           aria-label="Pilih tipe kamar"
-          className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-2.5 lg:overflow-visible lg:pb-0"
+          className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-10 sm:px-10 lg:sticky lg:top-26 lg:mx-0 lg:flex-col lg:self-start lg:overflow-visible lg:p-0"
         >
           <TypeOption
             label="Semua tipe"
@@ -96,7 +98,7 @@ export function RoomPicker({
           ))}
         </div>
 
-        <div className="lg:sticky lg:top-6 lg:self-start">
+        <div>
           {active ? (
             <TypeSummary
               tipe={active}
@@ -104,7 +106,9 @@ export function RoomPicker({
               fallbackNumber={fallbackNumber}
               onShowDetail={() => setDetailType(active)}
             />
-          ) : null}
+          ) : (
+            <LokasiPrompt lokasi={lokasi} fallbackNumber={fallbackNumber} />
+          )}
           <RoomMap
             rooms={rooms}
             plans={plans}
@@ -150,27 +154,61 @@ function TypeOption({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'shrink-0 cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors lg:w-full lg:px-4 lg:py-3',
+        'shrink-0 cursor-pointer rounded-lg px-4 py-3 text-left transition-colors duration-200 ease-home lg:w-full',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         active
-          ? 'border-primary bg-accent text-accent-foreground'
-          : 'border-border bg-card hover:border-input',
+          ? 'bg-night text-night-foreground'
+          : 'bg-secondary text-secondary-foreground hover:bg-lit',
       )}
     >
-      <span className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap">
+      <span className="flex items-center gap-1.5 font-semibold whitespace-nowrap lg:justify-between">
         {label}
         {hasNote ? (
-          <span
-            aria-hidden
-            className="size-1.5 rounded-full bg-status-dibooking"
-            title="Ada kamar dengan catatan"
-          />
+          <span title="Ada kamar dengan catatan" aria-hidden>
+            <StickyNote className="size-4" />
+          </span>
         ) : null}
       </span>
-      <span className="num mt-0.5 block text-xs whitespace-nowrap text-muted-foreground">
+      <span
+        className={cn(
+          'num block text-sm whitespace-nowrap',
+          active ? 'text-night-muted' : 'text-muted-foreground',
+        )}
+      >
         {caption}
       </span>
     </button>
+  )
+}
+
+/** Before a type is picked there is still one tap to WhatsApp, carrying the
+ *  location. Picking a type swaps this for the type's own summary. */
+function LokasiPrompt({
+  lokasi,
+  fallbackNumber,
+}: {
+  lokasi: Lokasi
+  fallbackNumber: string
+}) {
+  return (
+    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="max-w-[40ch] text-muted-foreground">
+        Belum yakin kamar yang mana? Tanya dulu kamar yang tersedia di{' '}
+        {lokasi.nama}.
+      </p>
+      <WhatsAppButton href={waLinkForLokasi(lokasi, fallbackNumber)} />
+    </div>
+  )
+}
+
+function WhatsAppButton({ href }: { href: string }) {
+  return (
+    <Button asChild className="h-12 has-[>svg]:px-5">
+      <a href={href} target="_blank" rel="noreferrer">
+        <MessageCircle aria-hidden />
+        Chat via WhatsApp
+      </a>
+    </Button>
   )
 }
 
@@ -187,84 +225,55 @@ function TypeSummary({
 }) {
   const shown = tipe.fasilitas.slice(0, FACILITY_LIMIT)
   const hidden = tipe.fasilitas.length - shown.length
-  const price =
-    tipe.hargaMin === tipe.hargaMax
-      ? formatRupiah(tipe.hargaMin)
-      : `${formatRupiah(tipe.hargaMin)}+`
+  const alt = `Kamar ${tipe.nama} di ${lokasi.nama}`
 
   return (
-    <div className="card-soft mb-6 flex flex-col gap-4 rounded-xl bg-card p-4 sm:flex-row sm:p-5">
-      {tipe.foto ? (
-        <Lightbox
-          src={tipe.foto}
-          alt={`Kamar ${tipe.nama} di ${lokasi.nama}`}
-          className="rounded-lg sm:w-52 sm:shrink-0"
-        >
+    <div className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
+      <div className="sm:w-2/5 sm:shrink-0">
+        <Lightbox src={tipe.foto} alt={alt} className="rounded-xl">
           <Photo
             src={tipe.foto}
-            alt={`Kamar ${tipe.nama} di ${lokasi.nama}`}
+            alt={alt}
             width={640}
-            className="aspect-[16/10] w-full"
+            className="aspect-[4/3] w-full rounded-xl"
           />
         </Lightbox>
-      ) : null}
+      </div>
 
-      <div className="flex flex-1 flex-col gap-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-bold tracking-tight">{tipe.nama}</h3>
-            <p className="num mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Ruler className="size-4" aria-hidden />
-              {formatRange(tipe.luasMin, tipe.luasMax)} m² · {tipe.kosong}/
-              {tipe.rooms.length} tersedia
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+          <h3 className="text-[1.5625rem] leading-tight">{tipe.nama}</h3>
+          {tipe.hargaMin > 0 ? (
+            <p className="num font-display text-[1.375rem] leading-tight font-bold tracking-tight">
+              {formatRupiah(tipe.hargaMin)}
+              {tipe.hargaMin === tipe.hargaMax ? '' : '+'}
+              <span className="block font-sans text-sm font-normal tracking-normal text-muted-foreground">
+                per bulan
+              </span>
             </p>
-          </div>
-          <p className="num shrink-0 text-right text-base font-bold">
-            {price}
-            <span className="block text-xs font-medium text-muted-foreground">
-              per bulan
-            </span>
-          </p>
+          ) : null}
         </div>
+        <p className="num mt-1 text-sm text-muted-foreground">
+          {formatRange(tipe.luasMin, tipe.luasMax)} m², {tipe.kosong}/
+          {tipe.rooms.length} tersedia
+        </p>
 
         {shown.length > 0 ? (
-          <ul className="flex flex-wrap gap-1.5">
-            {shown.map((item) => (
-              <li
-                key={item}
-                className="rounded-md bg-secondary px-2 py-1 text-xs text-secondary-foreground"
-              >
-                {item}
-              </li>
-            ))}
+          <p className="mt-3 text-pretty">
+            {shown.join(', ')}
             {hidden > 0 ? (
-              <li className="num rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">
-                +{hidden}
-              </li>
+              <span className="num text-muted-foreground">
+                , +{hidden} lainnya
+              </span>
             ) : null}
-          </ul>
+          </p>
         ) : null}
 
-        <div className="mt-auto flex flex-col gap-2 pt-1 sm:flex-row">
+        <div className="mt-5 flex flex-wrap gap-2.5 *:grow sm:*:grow-0">
+          <WhatsAppButton href={waLinkForType(lokasi, tipe, fallbackNumber)} />
           <Button
-            asChild
-            className="group h-10 flex-1 gap-2 transition-transform active:scale-[0.98]"
-          >
-            <a
-              href={waLinkForType(lokasi, tipe, fallbackNumber)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MessageCircle
-                className="cta-icon size-4 transition-transform group-hover:scale-110"
-                aria-hidden
-              />
-              Chat via WhatsApp
-            </a>
-          </Button>
-          <Button
-            variant="outline"
-            className="h-10 flex-1"
+            variant="secondary"
+            className="h-12 px-5"
             onClick={onShowDetail}
           >
             Lihat detail
