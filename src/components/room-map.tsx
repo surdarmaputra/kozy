@@ -12,12 +12,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '#/components/ui/popover'
-import { StatusLegend, statusLabel } from '#/components/status-badge'
-import { formatRupiah } from '#/lib/format'
+import { StatusLegend } from '#/components/status-badge'
+import { useSite } from '#/components/site-provider'
+import { locationText } from '#/lib/i18n/location'
+import { sharedText } from '#/lib/i18n/shared'
 import { groupByFloor, tipeSlug } from '#/lib/select'
 import { cn } from '#/lib/utils'
+import type { Arah, Kamar } from '#/lib/schema'
 import type { FloorPlan, PlanCell, PlanMarker } from '#/lib/select'
-import type { Kamar } from '#/lib/schema'
 
 /**
  * Room map. Every room in the building at once, positioned by floor, so a
@@ -32,7 +34,8 @@ import type { Kamar } from '#/lib/schema'
  * `plans` is optional. A floor with a drawing renders as a grid with its
  * corridors, doors, stairs and lift, and a compass when the owner set one. A
  * floor with no drawing, or no `plans` at all, renders as the plain wrap of
- * tiles it always has.
+ * tiles it always has. Rooms without a floor number are listed last without a
+ * floor heading.
  */
 export function RoomMap({
   rooms,
@@ -47,6 +50,8 @@ export function RoomMap({
   highlightLabel?: string
   onSelectRoom: (room: Kamar) => void
 }) {
+  const { locale } = useSite()
+  const lt = locationText[locale]
   const floors = groupByFloor(rooms)
   if (floors.length === 0) return null
 
@@ -58,14 +63,19 @@ export function RoomMap({
       <div className="mt-6 space-y-7">
         {floors.map((floor) => {
           const plan = plans?.find((item) => item.lantai === floor.lantai)
+          const numbered = floor.lantai !== null && floor.lantai > 0
           return (
-            <div key={floor.lantai} className="border-t pt-5">
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-semibold">
-                  Lantai <span className="num">{floor.lantai}</span>
-                </p>
-                {plan && plan.arah !== '' ? <Compass arah={plan.arah} /> : null}
-              </div>
+            <div key={floor.lantai ?? 'none'} className="border-t pt-5">
+              {numbered ? (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-semibold">
+                    {lt.floorLabel} <span className="num">{floor.lantai}</span>
+                  </p>
+                  {plan && plan.arah !== '' ? (
+                    <Compass arah={plan.arah} />
+                  ) : null}
+                </div>
+              ) : null}
 
               {plan ? (
                 <PlanGrid
@@ -75,7 +85,7 @@ export function RoomMap({
                   onSelectRoom={onSelectRoom}
                 />
               ) : (
-                <ul className="mt-3 flex flex-wrap gap-2">
+                <ul className={cn('flex flex-wrap gap-2', numbered && 'mt-3')}>
                   {floor.rooms.map((room) => (
                     <li key={room.kode}>
                       <RoomOrDimmed
@@ -107,11 +117,14 @@ function PlanGrid({
   highlightLabel?: string
   onSelectRoom: (room: Kamar) => void
 }) {
+  const { locale } = useSite()
+  const lt = locationText[locale]
+
   return (
     <div className="mt-3">
       <div
         role="group"
-        aria-label={`Denah lantai ${plan.lantai}`}
+        aria-label={lt.floorPlanLabel(plan.lantai)}
         className="-m-1 overflow-x-auto p-1"
       >
         <div className="w-max min-w-full space-y-2">
@@ -134,7 +147,7 @@ function PlanGrid({
       {plan.unmapped.length > 0 ? (
         <div className="mt-3 border-t border-dashed border-border pt-3">
           <p className="text-sm font-semibold text-muted-foreground">
-            Belum dipetakan
+            {lt.notMapped}
           </p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {plan.unmapped.map((room) => (
@@ -190,9 +203,14 @@ function RoomOrDimmed({
   highlightLabel?: string
   onSelectRoom: (room: Kamar) => void
 }) {
+  const { locale } = useSite()
+  const lt = locationText[locale]
   if (highlight !== undefined && tipeSlug(room.tipe) !== highlight)
     return (
-      <DimmedTile room={room} typeLabel={highlightLabel ?? 'yang dipilih'} />
+      <DimmedTile
+        room={room}
+        typeLabel={highlightLabel ?? lt.selectedTypeFallback}
+      />
     )
   return <RoomTile room={room} onOpen={() => onSelectRoom(room)} />
 }
@@ -223,15 +241,17 @@ function TileFace({ room }: { room: Kamar }) {
       <span
         className={cn(
           'num relative text-sm leading-tight font-bold',
-          room.catatan && 'pr-4',
+          room.catatan !== '' && 'pr-4',
         )}
       >
         {room.kode}
       </span>
-      <span className="num relative text-xs leading-tight">
-        {room.luas_m2} m²
-      </span>
-      {room.catatan ? (
+      {room.luas_m2 > 0 ? (
+        <span className="num relative text-xs leading-tight">
+          {room.luas_m2} m²
+        </span>
+      ) : null}
+      {room.catatan !== '' ? (
         <StickyNote
           className="absolute top-1.5 right-1.5 size-3.5"
           aria-hidden
@@ -242,10 +262,13 @@ function TileFace({ room }: { room: Kamar }) {
 }
 
 function RoomTile({ room, onOpen }: { room: Kamar; onOpen: () => void }) {
+  const { locale, price } = useSite()
+  const lt = locationText[locale]
+  const statusText = sharedText[locale].status
   const summary = [
     room.kode,
     room.tipe,
-    ...(room.harga_bulanan > 0 ? [formatRupiah(room.harga_bulanan)] : []),
+    ...(room.harga_bulanan > 0 ? [price(room.harga_bulanan)] : []),
   ].join(' · ')
 
   return (
@@ -253,9 +276,11 @@ function RoomTile({ room, onOpen }: { room: Kamar; onOpen: () => void }) {
       type="button"
       onClick={onOpen}
       title={summary}
-      aria-label={`Lihat detail kamar ${summary} · ${statusLabel[room.status]}${
-        room.catatan ? ' · ada catatan' : ''
-      }`}
+      aria-label={lt.roomTileLabel(
+        summary,
+        statusText[room.status],
+        room.catatan !== '',
+      )}
       className={cn(
         tileShell,
         tileStatus[room.status],
@@ -270,7 +295,9 @@ function RoomTile({ room, onOpen }: { room: Kamar; onOpen: () => void }) {
 }
 
 function DimmedTile({ room, typeLabel }: { room: Kamar; typeLabel: string }) {
-  const message = `Kamar ${room.kode} bukan tipe ${typeLabel}.`
+  const { locale } = useSite()
+  const lt = locationText[locale]
+  const message = lt.dimmedRoomLabel(room.kode, typeLabel)
 
   return (
     <Popover>
@@ -299,21 +326,17 @@ function DimmedTile({ room, typeLabel }: { room: Kamar; typeLabel: string }) {
   )
 }
 
-const markerLabel: Record<PlanMarker, string> = {
-  pintu: 'Pintu',
-  tangga: 'Tangga',
-  lift: 'Lift',
-  lorong: 'Lorong',
-}
-
 function MarkerCell({ marker }: { marker: PlanMarker }) {
+  const { locale } = useSite()
+  const label = locationText[locale].markers[marker]
+
   if (marker === 'lorong')
     return (
       <span
-        aria-label="Lorong"
+        aria-label={label}
         className="flex h-16 w-[4.5rem] shrink-0 items-center justify-center rounded-md bg-muted/50 text-xs text-muted-foreground"
       >
-        Lorong
+        {label}
       </span>
     )
 
@@ -326,11 +349,11 @@ function MarkerCell({ marker }: { marker: PlanMarker }) {
 
   return (
     <span
-      aria-label={markerLabel[marker]}
+      aria-label={label}
       className={cn(tileShell, 'justify-center gap-0.5 text-muted-foreground')}
     >
       <Icon className="size-4" aria-hidden />
-      <span className="text-xs">{markerLabel[marker]}</span>
+      <span className="text-xs">{label}</span>
     </span>
   )
 }
@@ -357,10 +380,14 @@ const arahRotation: Record<string, number> = {
   barat: 270,
 }
 
-function Compass({ arah }: { arah: string }) {
+function Compass({ arah }: { arah: Arah }) {
+  const { locale } = useSite()
+  const lt = locationText[locale]
+  const direction = lt.directions[arah]
+
   return (
     <span
-      title={`Arah atas denah menghadap ${arah}`}
+      title={lt.compassTitle(direction)}
       className="flex items-center gap-1 text-sm text-muted-foreground"
     >
       <ArrowUp
@@ -368,7 +395,7 @@ function Compass({ arah }: { arah: string }) {
         style={{ transform: `rotate(${arahRotation[arah] ?? 0}deg)` }}
         aria-hidden
       />
-      <span className="capitalize">{arah}</span>
+      <span className="capitalize">{direction}</span>
     </span>
   )
 }
