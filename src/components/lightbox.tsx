@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus, X, ZoomIn } from 'lucide-react'
+import { useSite } from '#/components/site-provider'
 import {
   Dialog,
   DialogClose,
   DialogContent,
   DialogTitle,
 } from '#/components/ui/dialog'
+import { sharedText } from '#/lib/i18n/shared'
 import { resolvePhoto } from '#/lib/photo'
 import { cn } from '#/lib/utils'
 
@@ -33,6 +35,8 @@ export function Lightbox({
   className?: string
   children: React.ReactNode
 }) {
+  const { locale } = useSite()
+  const text = sharedText[locale]
   const [open, setOpen] = useState(false)
   const [scale, setScale] = useState(MIN_SCALE)
   const [dragging, setDragging] = useState(false)
@@ -98,7 +102,7 @@ export function Lightbox({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Perbesar foto: ${alt}`}
+        aria-label={text.lightboxZoomPhoto(alt)}
         className={cn(
           'group relative block w-full cursor-pointer overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           className,
@@ -128,7 +132,7 @@ export function Lightbox({
                 type="button"
                 onClick={() => zoom(-STEP)}
                 disabled={scale <= MIN_SCALE}
-                aria-label="Perkecil"
+                aria-label={text.lightboxZoomOut}
                 className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors enabled:hover:bg-lit disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <Minus className="size-4" aria-hidden />
@@ -140,14 +144,14 @@ export function Lightbox({
                 type="button"
                 onClick={() => zoom(STEP)}
                 disabled={scale >= MAX_SCALE}
-                aria-label="Perbesar"
+                aria-label={text.lightboxZoomIn}
                 className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors enabled:hover:bg-lit disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <Plus className="size-4" aria-hidden />
               </button>
             </div>
             <DialogClose
-              aria-label="Tutup"
+              aria-label={text.lightboxClose}
               className="flex size-11 cursor-pointer items-center justify-center rounded-lg bg-background text-foreground transition-colors hover:bg-lit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <X className="size-4" aria-hidden />

@@ -1,6 +1,8 @@
 import { useId } from 'react'
 import { MessageCircle } from 'lucide-react'
+import { useSite, useSiteSettings } from '#/components/site-provider'
 import { Button } from '#/components/ui/button'
+import { sharedText } from '#/lib/i18n/shared'
 
 /** Fallback for anyone who wants to ask something the page does not answer,
  *  placed after the rooms so it never competes with the per-room actions. */
@@ -12,11 +14,16 @@ export function ContactSection({
   context?: string
 }) {
   const headingId = useId()
-  if (!waNumber) return null
+  const { locale } = useSite()
+  const settings = useSiteSettings()
+  const text = sharedText[locale]
+  if (!waNumber.trim()) return null
 
   const message = context
-    ? `Halo, saya mau tanya soal ${context}.`
-    : 'Halo, saya mau tanya soal kamar yang tersedia.'
+    ? text.contactMessageContext(context)
+    : text.contactMessageGeneral
+  const heading = settings.judul_kontak?.trim() || text.contactHeading
+  const body = settings.teks_kontak?.trim() || text.contactBody
 
   return (
     <section aria-labelledby={headingId} className="bg-lamp">
@@ -26,12 +33,9 @@ export function ContactSection({
             id={headingId}
             className="text-[2.1875rem] leading-[1.05] md:text-5xl md:leading-[1.05]"
           >
-            Ada yang mau ditanyakan?
+            {heading}
           </h2>
-          <p className="mt-4 max-w-[65ch] text-lamp-muted">
-            Harga, minimum sewa, aturan tamu, atau apa pun yang belum ada di
-            halaman ini. Kirim pesan, kami balas pada jam kerja.
-          </p>
+          <p className="mt-4 max-w-[65ch] text-lamp-muted">{body}</p>
         </div>
         <Button
           asChild
@@ -44,7 +48,7 @@ export function ContactSection({
             rel="noreferrer"
           >
             <MessageCircle className="size-5" aria-hidden />
-            Chat via WhatsApp
+            {text.contactCta}
           </a>
         </Button>
       </div>
