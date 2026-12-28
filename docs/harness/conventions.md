@@ -45,12 +45,24 @@ with `npx shadcn@latest add <name>`; don't hand-write one that exists upstream.
 **All tokens live in `src/styles.css`.** A colour, radius, or font declared
 anywhere else is a G1 failure.
 
-- One accent (deep green). Status colours are semantic, not decorative:
-  `--status-kosong` available, `--status-dibooking` reserved, `--status-terisi`
-  occupied. Do not introduce a fourth hue.
-- One radius scale, driven by `--radius`.
-- Plus Jakarta Sans for text; JetBrains Mono via `.num` for prices, room codes,
-  sizes and counts — anything a reader compares down a column.
+The approved look, with exact values, is
+[`docs/design/direction.md`](../design/direction.md).
+
+- Lamp yellow (`lamp`, `lit`) and night green (`night`, `wall`, `roof`) on
+  white. Text on lamp uses `lamp-muted` for secondary copy, text on night uses
+  `night-muted`. The primary button is night. Do not introduce another hue.
+- Status colours are semantic, not decorative: `--status-kosong` available,
+  `--status-dibooking` reserved, `--status-terisi` occupied. Colour is never the
+  only cue: pair it with the icon, label or fill style from `status-badge.tsx`.
+- One radius scale, driven by `--radius`: `sm` tag 10, `md` window 11, `lg`
+  button 14, `xl` room photo 24, `2xl` hero photo 32.
+- Gabarito (`font-display`, applied to `h1`-`h3`) for headings, prices and the
+  brand; Figtree for everything else. `.num` adds tabular figures to prices,
+  room codes, sizes and counts, anything a reader compares down a column. No
+  monospace.
+- Page content sits in `max-w-page` with 40px gutters, 20px on mobile.
+- Motion uses `ease-home`. `.lamp-on` is the one authored moment: a lit window
+  switching on as it scrolls into view.
 - One light theme. No dark mode: no `prefers-color-scheme` token block, no
   `.dark` class, no toggle, no JS. The `dark` custom-variant is pinned to a
   selector that never appears, so the `dark:` utilities left in the shadcn

@@ -5,8 +5,8 @@
   "lang": "id",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fefdf9",
-  "theme_color": "#1f6f4d",
+  "background_color": "#ffffff",
+  "theme_color": "#123b2f",
   "icons": [
     { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
     { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },

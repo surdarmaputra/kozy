@@ -204,3 +204,65 @@ export function roomTypesFor(catalog: Catalog, slug: string): Array<RoomType> {
     })
     .sort((a, b) => b.kosong - a.kosong || a.hargaMin - b.hargaMin)
 }
+
+export type HomeType = {
+  lokasi: LokasiSummary
+  tipe: RoomType
+  /** Cheapest room of this type a visitor can take, 0 when it has no price. */
+  harga: number
+}
+
+/** Every type with an available room across the active locations, cheapest
+ *  first and unpriced last. When the whole business is full it lists every type
+ *  instead, so the home page never goes empty. */
+export function homeTypesFor(catalog: Catalog): Array<HomeType> {
+  const all = activeLokasi(catalog).flatMap((lokasi) =>
+    roomTypesFor(catalog, lokasi.slug).map((tipe) => ({ lokasi, tipe })),
+  )
+  const available = all.filter(({ tipe }) => tipe.kosong > 0)
+
+  return (available.length > 0 ? available : all)
+    .map(({ lokasi, tipe }) => {
+      const prices = tipe.rooms
+        .filter((room) => tipe.kosong === 0 || room.status === 'kosong')
+        .map((room) => room.harga_bulanan)
+        .filter((price) => price > 0)
+      return {
+        lokasi,
+        tipe,
+        harga: prices.length > 0 ? Math.min(...prices) : 0,
+      }
+    })
+    .sort(
+      (a, b) =>
+        Number(a.harga === 0) - Number(b.harga === 0) ||
+        a.harga - b.harga ||
+        a.tipe.nama.localeCompare(b.tipe.nama, 'id'),
+    )
+}
+
+function withoutSpeed(facility: string): string {
+  return facility.replace(/\s+\d+(?:[.,]\d+)?\s*[mg]bps$/i, '')
+}
+
+/** Only what every location has, ignoring case. Locations rarely share one
+ *  internet speed, so "Wi-Fi 200 Mbps" and "Wi-Fi 100 Mbps" meet as "Wi-Fi"
+ *  rather than dropping out or promising the faster one everywhere. */
+export function sharedFacilities(lokasi: Array<LokasiSummary>): Array<string> {
+  if (lokasi.length === 0) return []
+
+  const keyOf = (item: string) => withoutSpeed(item).toLowerCase()
+  const keys = new Set(lokasi[0].fasilitas.map(keyOf))
+
+  return [...keys].flatMap((key) => {
+    const matches = lokasi.map(({ fasilitas }) =>
+      fasilitas.filter((item) => keyOf(item) === key),
+    )
+    if (matches.some((items) => items.length === 0)) return []
+    const [first, ...rest] = matches.flat()
+    const same = rest.every(
+      (item) => item.toLowerCase() === first.toLowerCase(),
+    )
+    return [same ? first : withoutSpeed(first)]
+  })
+}

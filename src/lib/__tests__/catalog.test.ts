@@ -5,8 +5,10 @@ import {
   activeLokasi,
   floorPlansFor,
   groupByFloor,
+  homeTypesFor,
   roomTypesFor,
   roomsFor,
+  sharedFacilities,
   tipeSlug,
 } from '../select'
 import { resolvePhoto } from '../photo'
@@ -319,6 +321,126 @@ describe('roomTypesFor', () => {
       (type) => type.slug === 'standard-ac',
     )!
     expect(standard.fasilitas).toEqual(['AC', 'Lemari'])
+  })
+})
+
+/** Two active locations built from the rows a test cares about. */
+function homeFixture(
+  kamar: Array<Record<string, string>>,
+  lokasi: Array<Record<string, string>> = [
+    { slug: 'canggu', nama: 'Kozy Canggu' },
+    { slug: 'sanur', nama: 'Kozy Sanur' },
+  ],
+): Catalog {
+  const skipped: Array<string> = []
+  return {
+    ...catalogFixture(),
+    lokasi: parseRows(lokasiSchema, lokasi, 'lokasi', skipped),
+    kamar: parseRows(kamarSchema, kamar, 'kamar', skipped),
+  }
+}
+
+describe('homeTypesFor', () => {
+  const room = (
+    kode: string,
+    lokasi_slug: string,
+    tipe: string,
+    harga_bulanan: string,
+    status: string,
+  ) => ({ kode, lokasi_slug, tipe, harga_bulanan, status })
+  const read = (catalog: Catalog) =>
+    homeTypesFor(catalog).map(({ lokasi, tipe, harga }) => [
+      lokasi.slug,
+      tipe.nama,
+      harga,
+    ])
+
+  it('lists types with a vacancy across locations, cheapest then by name', () => {
+    const catalog = homeFixture([
+      room('C1', 'canggu', 'Studio', '2000000', 'kosong'),
+      room('C2', 'canggu', 'Standard', '900000', 'terisi'),
+      room('C3', 'canggu', 'Standard', '1200000', 'kosong'),
+      room('S1', 'sanur', 'Deluxe', '2000000', 'kosong'),
+      room('S2', 'sanur', 'Standard', '800000', 'dibooking'),
+    ])
+    expect(read(catalog)).toEqual([
+      ['canggu', 'Standard', 1200000],
+      ['sanur', 'Deluxe', 2000000],
+      ['canggu', 'Studio', 2000000],
+    ])
+  })
+
+  it('returns every type when nothing is available anywhere', () => {
+    const catalog = homeFixture([
+      room('C1', 'canggu', 'Studio', '2000000', 'terisi'),
+      room('S1', 'sanur', 'Standard', '800000', 'dibooking'),
+    ])
+    expect(read(catalog)).toEqual([
+      ['sanur', 'Standard', 800000],
+      ['canggu', 'Studio', 2000000],
+    ])
+  })
+
+  it('puts an unpriced type last and never quotes a taken room for it', () => {
+    const catalog = homeFixture([
+      room('C1', 'canggu', 'Studio', '', 'kosong'),
+      room('C2', 'canggu', 'Studio', '500000', 'terisi'),
+      room('S1', 'sanur', 'Standard', '800000', 'kosong'),
+      room('S2', 'sanur', 'Standard', '', 'kosong'),
+    ])
+    expect(read(catalog)).toEqual([
+      ['sanur', 'Standard', 800000],
+      ['canggu', 'Studio', 0],
+    ])
+  })
+
+  it('works with one location and leaves inactive rows out', () => {
+    expect(read(catalogFixture())).toEqual([
+      ['seturan', 'Standard AC', 1290000],
+      ['seturan', 'Deluxe', 1850000],
+    ])
+  })
+})
+
+describe('sharedFacilities', () => {
+  const shared = (...fasilitas: Array<string>) =>
+    sharedFacilities(
+      activeLokasi(
+        homeFixture(
+          [],
+          fasilitas.map((list, index) => ({
+            slug: `l${index}`,
+            nama: `Kozy ${index}`,
+            fasilitas: list,
+          })),
+        ),
+      ),
+    )
+
+  it('keeps only what every location has, ignoring case', () => {
+    expect(
+      shared('Dapur bersama, Mesin cuci, Rooftop', 'mesin cuci, Dapur Bersama'),
+    ).toEqual(['Dapur bersama', 'Mesin cuci'])
+  })
+
+  it('drops the Wi-Fi speed only when the locations differ', () => {
+    expect(shared('Wi-Fi 200 Mbps', 'Wi-Fi 100 Mbps')).toEqual(['Wi-Fi'])
+    expect(shared('Wi-Fi', 'Wi-Fi 100 Mbps')).toEqual(['Wi-Fi'])
+    expect(shared('Wi-Fi 100 Mbps', 'wi-fi 100 mbps')).toEqual([
+      'Wi-Fi 100 Mbps',
+    ])
+  })
+
+  it('returns the full list for one location and nothing for none', () => {
+    expect(shared('Wi-Fi 200 Mbps, Rooftop')).toEqual([
+      'Wi-Fi 200 Mbps',
+      'Rooftop',
+    ])
+    expect(shared()).toEqual([])
+  })
+
+  it('returns nothing when a location shares nothing', () => {
+    expect(shared('Rooftop', '')).toEqual([])
   })
 })
 
