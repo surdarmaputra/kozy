@@ -107,7 +107,7 @@ describe('checkSheet', () => {
       denah: unreachable,
     })
     expect(result.errors).toHaveLength(1)
-    expect(result.errors[0]).toContain('config, lokasi, kamar')
+    expect(result.errors[0]).toContain('config, lokasi')
     expect(result.errors[0]).toContain('not shared or unreachable')
     expect(result.errors[0]).toContain('HTTP 404')
   })
@@ -125,22 +125,143 @@ describe('checkSheet', () => {
     expect(result.errors[0]).toContain('HTML')
   })
 
-  it('detects a missing tab by its headers when gviz returns another tab', () => {
+  it('treats a missing kamar tab as a note when gviz returns another tab', () => {
     const result = checkSheet(
       validTabs({ kamar: { ok: true, csv: VALID_CONFIG } }),
     )
-    expect(result.errors).toContain(
-      'kamar: tab is missing or renamed (expected columns: kode, lokasi_slug, lantai, luas_m2, tipe, harga_bulanan, status, fasilitas, foto_urls, catatan, aktif)',
-    )
+    expect(result.errors).toEqual([])
+    expect(result.notes).toEqual(['kamar: tab not found, skipped (optional)'])
+    expect(result.counts.kamar).toBe(0)
   })
 
-  it('reports each missing required column', () => {
-    const headers = LOKASI_HEADERS.filter((header) => header !== 'aktif')
-    const row = VALID_LOKASI_ROW.slice(0, -1)
+  it('reports an HTML body on kamar as unreachable', () => {
+    const html: TabResult = {
+      ok: true,
+      csv: '<!DOCTYPE html><html><body>Sign in</body></html>',
+    }
+    const result = checkSheet(validTabs({ kamar: html }))
+    expect(result.errors).toEqual([
+      'kamar: sheet is not shared or unreachable (Google returned an HTML page instead of CSV)',
+    ])
+  })
+
+  it('reports a missing required tab by its headers when gviz returns another tab', () => {
     const result = checkSheet(
-      validTabs({ lokasi: { ok: true, csv: csv(headers, [row]) } }),
+      validTabs({ lokasi: { ok: true, csv: VALID_CONFIG } }),
     )
-    expect(result.errors).toEqual(['lokasi: missing required column "aktif"'])
+    expect(result.errors).toEqual([
+      'lokasi: tab is missing or renamed (expected columns: slug, nama)',
+    ])
+  })
+
+  it('reports missing required columns and ignores optional ones', () => {
+    const lokasi = csv(['slug', 'alamat'], [['melati', 'Jl. Contoh No. 1']])
+    const result = checkSheet(validTabs({ lokasi: { ok: true, csv: lokasi } }))
+    expect(result.errors).toEqual(['lokasi: missing required column "nama"'])
+  })
+
+  it('accepts a minimal sheet with only the required columns', () => {
+    const lokasi = csv(['slug', 'nama'], [['melati', 'Kos Melati']])
+    const kamar = csv(
+      ['kode', 'lokasi_slug', 'status'],
+      [['A1', 'melati', 'kosong']],
+    )
+    const result = checkSheet(
+      validTabs({
+        lokasi: { ok: true, csv: lokasi },
+        kamar: { ok: true, csv: kamar },
+        denah: { ok: true, csv: '' },
+      }),
+    )
+    expect(result.errors).toEqual([])
+    expect(result.counts).toEqual({ lokasi: 1, kamar: 1, denah: 0 })
+    expect(result.notes).toContain('denah: tab not found, skipped (optional)')
+  })
+
+  it('accepts the same sheet written in English', () => {
+    const config = csv(CONFIG_HEADERS, [
+      ['brand', 'Kos Melati'],
+      ['tagline', 'Kamar nyaman'],
+      ['whatsapp', '14155552671'],
+      ['office_address', 'Jl. Contoh No. 1'],
+      ['main_language', 'english'],
+      ['currency', 'USD'],
+      ['main_color', '#ffaa00'],
+      ['accent_color', '#112233'],
+    ])
+    const lokasi = csv(
+      [
+        'slug',
+        'name',
+        'address',
+        'gmaps_url',
+        'lat',
+        'lng',
+        'description (optional)',
+        'facilities',
+        'whatsapp',
+        'photo_urls',
+        'active',
+      ],
+      [
+        [
+          'melati',
+          'Kos Melati',
+          'Jl. Contoh No. 1',
+          '',
+          '',
+          '',
+          '',
+          'Wi-Fi',
+          '',
+          '',
+          'TRUE',
+        ],
+      ],
+    )
+    const kamar = csv(
+      [
+        'code',
+        'location_slug',
+        'floor',
+        'size_m2',
+        'type',
+        'monthly_price',
+        'status',
+        'facilities',
+        'photo_urls',
+        'notes',
+        'active',
+      ],
+      [
+        [
+          'A1',
+          'melati',
+          '1',
+          '12',
+          'Standard',
+          '1500000',
+          'available',
+          'Kasur',
+          '',
+          '',
+          'TRUE',
+        ],
+      ],
+    )
+    const denah = csv(
+      ['location_slug', 'floor', 'row', 'cells', 'direction'],
+      [['melati', '1', '1', 'door, A1, .', 'north']],
+    )
+    const result = checkSheet({
+      config: { ok: true, csv: config },
+      lokasi: { ok: true, csv: lokasi },
+      kamar: { ok: true, csv: kamar },
+      denah: { ok: true, csv: denah },
+    })
+    expect(result.errors).toEqual([])
+    expect(result.notes).toEqual([])
+    expect(result.counts).toEqual({ lokasi: 1, kamar: 1, denah: 1 })
   })
 
   it('reports rows that fail the zod schemas with the tab and row number', () => {
@@ -187,9 +308,19 @@ describe('checkSheet', () => {
   it.each([
     ['empty', '', 'wa_default is empty'],
     [
-      'not starting with 62',
-      '+6280000000000',
-      'wa_default must start with 62 (got "+6280000000000")',
+      'starting with 0',
+      '08123456789',
+      'wa_default must not start with 0 (use a country code, got "08123456789")',
+    ],
+    [
+      'too few digits',
+      '6212345',
+      'wa_default must be 8-15 digits (got "6212345")',
+    ],
+    [
+      'too many digits',
+      '1234567890123456',
+      'wa_default must be 8-15 digits (got "1234567890123456")',
     ],
     [
       'still the placeholder',
@@ -211,6 +342,34 @@ describe('checkSheet', () => {
       expect(result.errors).toEqual([`config row 4: ${expected}`])
     },
   )
+
+  it('accepts a WhatsApp number with any country code', () => {
+    const config = csv(CONFIG_HEADERS, [
+      ['brand', 'Kos Melati'],
+      ['wa_default', '+1 415-555-2671'],
+      ['alamat_kantor', 'Jl. Contoh No. 1'],
+    ])
+    const result = checkSheet(validTabs({ config: { ok: true, csv: config } }))
+    expect(result.errors).toEqual([])
+  })
+
+  it('reports invalid colours, currency and language', () => {
+    const config = csv(CONFIG_HEADERS, [
+      ['brand', 'Kos Melati'],
+      ['wa_default', '6200000000001'],
+      ['bahasa', 'fr'],
+      ['mata_uang', 'RUPIAH'],
+      ['warna_utama', 'red'],
+      ['warna_aksen', '#12345'],
+    ])
+    const result = checkSheet(validTabs({ config: { ok: true, csv: config } }))
+    expect(result.errors).toEqual([
+      'config row 4: bahasa must be id or en (got "fr")',
+      'config row 5: mata_uang must be a valid ISO 4217 code (got "RUPIAH")',
+      'config row 6: warna_utama must be #rrggbb (got "red")',
+      'config row 7: warna_aksen must be #rrggbb (got "#12345")',
+    ])
+  })
 
   it('reports a missing wa_default row', () => {
     const config = csv(CONFIG_HEADERS, [

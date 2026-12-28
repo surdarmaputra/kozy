@@ -1,46 +1,28 @@
 import { csvToRecords } from './csv'
+import { fetchSheetTabs } from './tabs.ts'
+import { checkSheet } from './check-sheet'
 import {
+  canonicalRecords,
   configRowSchema,
   denahRowSchema,
+  isHexColor,
+  isValidIso4217,
   kamarSchema,
   lokasiSchema,
+  normalizeBahasa,
   parseRows,
 } from './schema'
 import type { Catalog, SiteConfig } from './schema'
+import type { SheetCheckResult } from './check-sheet'
 import { persist, recall } from './store'
 
 const TTL_MS = 60 * 1000
-const FETCH_TIMEOUT_MS = 8000
-
-const defaultConfig: SiteConfig = {
-  brand: 'Kozy',
-  tagline: 'Kamar kos siap huni',
-  wa_default: '',
-  alamat_kantor: '',
-}
 
 type CacheEntry = { catalog: Catalog; expiresAt: number }
 let cache: CacheEntry | null = null
 
 export function sheetId(): string {
   return process.env.SHEET_ID ?? ''
-}
-
-function gvizUrl(tab: string): string {
-  return `https://docs.google.com/spreadsheets/d/${sheetId()}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`
-}
-
-async function fetchTab(tab: string): Promise<Array<Record<string, string>>> {
-  const response = await fetch(gvizUrl(tab), {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: { accept: 'text/csv' },
-  })
-  if (!response.ok) throw new Error(`tab "${tab}" ${response.status}`)
-  const body = await response.text()
-  // A revoked share link returns a Google sign-in page with a 200.
-  if (body.trimStart().startsWith('<'))
-    throw new Error(`tab "${tab}" did not return CSV, check the Sheet sharing`)
-  return csvToRecords(body)
 }
 
 function toConfig(
@@ -51,11 +33,38 @@ function toConfig(
   const map = new Map(
     pairs.map((pair) => [pair.key.trim().toLowerCase(), pair.value]),
   )
+  const value = (key: string) => map.get(key) ?? ''
+  const color = (key: string) => {
+    const raw = value(key).trim()
+    return isHexColor(raw) ? raw : ''
+  }
+  const currency = value('mata_uang').trim().toUpperCase()
   return {
-    brand: map.get('brand') || defaultConfig.brand,
-    tagline: map.get('tagline') || defaultConfig.tagline,
-    wa_default: (map.get('wa_default') || '').replace(/[^0-9]/g, ''),
-    alamat_kantor: map.get('alamat_kantor') || '',
+    brand: value('brand'),
+    tagline: value('tagline'),
+    wa_default: value('wa_default').replace(/[^0-9]/g, ''),
+    alamat_kantor: value('alamat_kantor'),
+    bahasa: normalizeBahasa(value('bahasa')),
+    mata_uang: isValidIso4217(currency) ? currency : 'IDR',
+    warna_utama: color('warna_utama'),
+    warna_aksen: color('warna_aksen'),
+    judul_utama: value('judul_utama'),
+    judul_kamar: value('judul_kamar'),
+    judul_ketersediaan: value('judul_ketersediaan'),
+    judul_kontak: value('judul_kontak'),
+    teks_kontak: value('teks_kontak'),
+    tagline_id: value('tagline_id'),
+    tagline_en: value('tagline_en'),
+    judul_utama_id: value('judul_utama_id'),
+    judul_utama_en: value('judul_utama_en'),
+    judul_kamar_id: value('judul_kamar_id'),
+    judul_kamar_en: value('judul_kamar_en'),
+    judul_ketersediaan_id: value('judul_ketersediaan_id'),
+    judul_ketersediaan_en: value('judul_ketersediaan_en'),
+    judul_kontak_id: value('judul_kontak_id'),
+    judul_kontak_en: value('judul_kontak_en'),
+    teks_kontak_id: value('teks_kontak_id'),
+    teks_kontak_en: value('teks_kontak_en'),
   }
 }
 
@@ -72,10 +81,25 @@ function recordsToCatalog(
   skipped: Array<string>,
 ): Catalog {
   return {
-    config: toConfig(raw.config, skipped),
-    lokasi: parseRows(lokasiSchema, raw.lokasi, 'lokasi', skipped),
-    kamar: parseRows(kamarSchema, raw.kamar, 'kamar', skipped),
-    denah: parseRows(denahRowSchema, raw.denah ?? [], 'denah', skipped),
+    config: toConfig(canonicalRecords('config', raw.config), skipped),
+    lokasi: parseRows(
+      lokasiSchema,
+      canonicalRecords('lokasi', raw.lokasi),
+      'lokasi',
+      skipped,
+    ),
+    kamar: parseRows(
+      kamarSchema,
+      canonicalRecords('kamar', raw.kamar),
+      'kamar',
+      skipped,
+    ),
+    denah: parseRows(
+      denahRowSchema,
+      canonicalRecords('denah', raw.denah ?? []),
+      'denah',
+      skipped,
+    ),
     source,
     fetchedAt: new Date().toISOString(),
     skipped,
@@ -113,31 +137,39 @@ async function bakedCatalog(skipped: Array<string>): Promise<Catalog | null> {
  *  failure — the caller decides what to serve instead. */
 async function readCatalog(): Promise<Catalog> {
   const skipped: Array<string> = []
+  const id = sheetId()
+  if (!id) return seedCatalog(skipped)
 
-  if (!sheetId()) return seedCatalog(skipped)
+  const tabs = await fetchSheetTabs(id)
+  if (!tabs.config.ok) throw new Error(`config: ${tabs.config.error}`)
+  if (!tabs.lokasi.ok) throw new Error(`lokasi: ${tabs.lokasi.error}`)
+  // A kamar network error is an outage, not "no rooms": let the last good copy
+  // stay on screen instead of silently emptying every location.
+  if (!tabs.kamar.ok) throw new Error(`kamar: ${tabs.kamar.error}`)
+  if (tabs.config.csv.trim() === '')
+    throw new Error('the config tab is missing')
 
-  // `denah` is optional: an owner who never makes the tab, or a revoked share on
-  // it alone, must not fail the whole read. Its failure means "no drawing", and
-  // the map falls back to the plain per-floor listing.
-  const [config, lokasi, kamar, denah] = await Promise.all([
-    fetchTab('config'),
-    fetchTab('lokasi'),
-    fetchTab('kamar'),
-    fetchTab('denah').catch(() => [] as Array<Record<string, string>>),
-  ])
-  const catalog: Catalog = {
-    config: toConfig(config, skipped),
-    lokasi: parseRows(lokasiSchema, lokasi, 'lokasi', skipped),
-    kamar: parseRows(kamarSchema, kamar, 'kamar', skipped),
-    denah: parseRows(denahRowSchema, denah, 'denah', skipped),
-    source: 'sheet',
-    fetchedAt: new Date().toISOString(),
-    skipped,
+  const raw: RawTabs = {
+    config: csvToRecords(tabs.config.csv),
+    lokasi: csvToRecords(tabs.lokasi.csv),
+    kamar: tabs.kamar.csv.trim() === '' ? [] : csvToRecords(tabs.kamar.csv),
+    denah:
+      tabs.denah.ok && tabs.denah.csv.trim() !== ''
+        ? csvToRecords(tabs.denah.csv)
+        : [],
   }
+  const catalog = recordsToCatalog(raw, 'sheet', skipped)
   // An empty sheet reads the same as a broken one for a visitor, so treat it as
   // a failure and let the last good copy stay on screen.
   if (catalog.lokasi.length === 0) throw new Error('the lokasi tab is empty')
   return catalog
+}
+
+/** Live Sheet validation for /purge and scripts. Null when SHEET_ID is unset. */
+export async function checkLiveSheet(): Promise<SheetCheckResult | null> {
+  const id = sheetId()
+  if (!id) return null
+  return checkSheet(await fetchSheetTabs(id))
 }
 
 /** One fetch per tab per TTL regardless of traffic. On failure: the last

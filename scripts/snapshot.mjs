@@ -11,6 +11,9 @@
  */
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { fetchSheetTabs } from '../src/lib/tabs.ts'
+import { csvToRecords } from '../src/lib/csv.ts'
+import { canonicalRecords } from '../src/lib/schema.ts'
 
 const sheetId = process.env.SHEET_ID
 if (!sheetId) {
@@ -18,25 +21,27 @@ if (!sheetId) {
   process.exit(1)
 }
 
-async function tab(name) {
-  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}`
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`)
-  const body = await response.text()
-  if (body.trimStart().startsWith('<'))
-    throw new Error(`${name}: not CSV, check sheet sharing`)
+const tabs = await fetchSheetTabs(sheetId)
+for (const tab of ['config', 'lokasi', 'kamar']) {
+  const result = tabs[tab]
+  if (!result.ok) throw new Error(`${tab}: ${result.error}`)
+}
+if (tabs.config.csv.trim() === '') throw new Error('the config tab is missing')
 
-  const { csvToRecords } = await import('../src/lib/csv.ts')
-  return csvToRecords(body)
+const read = (tab) => {
+  const result = tabs[tab]
+  if (!result.ok || result.csv.trim() === '') return []
+  return canonicalRecords(tab, csvToRecords(result.csv))
 }
 
-const [config, lokasi, kamar, denah] = await Promise.all([
-  tab('config'),
-  tab('lokasi'),
-  tab('kamar'),
-  // Optional tab: an owner may never make it. Its absence is not an error.
-  tab('denah').catch(() => []),
-])
+const config = read('config')
+const lokasi = read('lokasi')
+const kamar = read('kamar')
+// Optional tab: an owner may never make it. Its absence is not an error.
+const denah = read('denah')
+
+if (lokasi.length === 0) throw new Error('the lokasi tab is empty')
+
 const target = fileURLToPath(
   new URL('../src/data/snapshot.json', import.meta.url),
 )

@@ -64,16 +64,24 @@ export function parseCsv(input: string): Array<Array<string>> {
   return rows
 }
 
+/** Strips the `(opsional)` / `(optional)` marker owners put in template
+ *  headers and config keys, in any casing. */
+export function stripOptionalSuffix(value: string): string {
+  return value.replace(/\s*\((?:opsional|optional)\)\s*$/i, '').trim()
+}
+
 /** Turns a CSV body into objects keyed by a normalised header row.
- *  Headers are lowercased and trimmed so a client renaming `Slug` to `slug`
- *  does not break the site. */
+ *  Headers are lowercased, trimmed and lose an optional marker so a client
+ *  renaming `Slug` to `slug` does not break the site. */
 export function csvToRecords(input: string): Array<Record<string, string>> {
   const rows = parseCsv(input).filter((row) =>
     row.some((cell) => cell.trim() !== ''),
   )
   if (rows.length < 2) return []
 
-  const headers = rows[0].map((header) => header.trim().toLowerCase())
+  const headers = rows[0].map((header) =>
+    stripOptionalSuffix(header.trim().toLowerCase()),
+  )
   return rows.slice(1).map((row) => {
     const record: Record<string, string> = {}
     headers.forEach((header, index) => {
