@@ -6,10 +6,8 @@ import type { LucideIcon } from 'lucide-react'
 import type { RoomStatus } from '#/lib/schema'
 
 /** The Sheet keeps its own vocabulary (kosong / dibooking / terisi) because the
- *  owner types those values. The site shows a friendly reading of them, and this
- *  map is the one place that reading is defined. Kept as the Indonesian alias
- *  until task 3.1 removes the remaining callers. */
-export const statusLabel: Record<RoomStatus, string> = sharedText.id.status
+ *  owner types those values. The site shows a friendly reading of them from
+ *  sharedText[locale].status. */
 
 /** The cue that still works when the colours do not. */
 const statusIcon: Record<RoomStatus, LucideIcon> = {

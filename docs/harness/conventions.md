@@ -8,7 +8,7 @@
 | fns / vars          | camelCase                                                              |
 | lib files           | kebab-case, one concern per file                                       |
 | Sheet-derived types | keep the Sheet's Indonesian names (`Kamar`, `Lokasi`, `harga_bulanan`) |
-| UI-facing strings   | Indonesian                                                             |
+| UI copy             | `src/lib/i18n/*.ts`, Indonesian (`id`) and English (`en`)              |
 
 Sheet-shaped identifiers stay Indonesian on purpose: they map one-to-one to
 columns the owner sees. Renaming them breaks that correspondence and the docs.
@@ -32,7 +32,10 @@ No relative import past one level. Never import `#/lib/sheet` from a component.
 
 Each route file owns: `loader` (a server fn), `headers` (see architecture
 #caching), `head` (title + description + OG, built from real data), and the
-component. Not-found renders inside the normal shell.
+component. Catalogue routes live under `src/routes/{-$locale}/`; the unprefixed
+URL serves the main language from `config.bahasa` and `/en` or `/id` selects the
+other. Locale resolution lives in `src/lib/i18n/locale.ts`. Not-found renders
+inside the normal shell.
 
 ## #shadcn
 
@@ -42,8 +45,12 @@ with `npx shadcn@latest add <name>`; don't hand-write one that exists upstream.
 
 ## #design-tokens
 
-**All tokens live in `src/styles.css`.** A colour, radius, or font declared
-anywhere else is a G1 failure.
+**Default tokens live in `src/styles.css`. Owner colours come from
+`src/lib/theme.ts`.** A colour, radius, or font declared anywhere else is a G1
+failure. The owner may set `warna_utama` and `warna_aksen` in the Sheet
+`config`; `themeVars` in `src/lib/theme.ts` converts valid `#rrggbb` values into
+CSS token overrides at runtime and adjusts contrast so text stays readable.
+Blank or malformed colours leave the tokens at their stylesheet defaults.
 
 The approved look, with exact values, is
 [`docs/design/direction.md`](../design/direction.md).
@@ -53,7 +60,8 @@ The approved look, with exact values, is
   `night-muted`. The primary button is night. Do not introduce another hue.
 - Status colours are semantic, not decorative: `--status-kosong` available,
   `--status-dibooking` reserved, `--status-terisi` occupied. Colour is never the
-  only cue: pair it with the icon, label or fill style from `status-badge.tsx`.
+  only cue: pair it with the icon, label or fill style from `status-badge.tsx`;
+  the label comes from `sharedText[locale].status`.
 - One radius scale, driven by `--radius`: `sm` tag 10, `md` window 11, `lg`
   button 14, `xl` room photo 24, `2xl` hero photo 32.
 - Gabarito (`font-display`, applied to `h1`-`h3`) for headings, prices and the
@@ -68,37 +76,52 @@ The approved look, with exact values, is
   selector that never appears, so the `dark:` utilities left in the shadcn
   primitives stay inert.
 - Mobile first: the room map and type grid must stay usable at 390px, and no
-  page may scroll horizontally at any width.
+  page may scroll horizontally at any width. Long floor rows in the home page's
+  house band scroll sideways inside their own row, not the page.
 
 ## #copy
 
-- UI is Indonesian. No em-dashes (`—`) anywhere visible; use a comma, a period,
-  or a hyphen.
+- UI copy is bilingual: Indonesian (`id`) and English (`en`) live together in
+  `src/lib/i18n/*.ts` (`shared.ts`, `home.ts`, `location.ts`, `purge.ts`) and
+  are selected by the active locale. Never hardcode user-facing text in a
+  component.
+- The Sheet has no automatic translation. Text filled in one language is used
+  in both versions until the other-language field is filled
+  (`localizeCatalog` in `src/lib/localize.ts`).
+- No em-dashes anywhere visible; use a comma, a period, or a hyphen.
 - Never name a person or role behind the WhatsApp number. It may be the owner's
   or a shared line; "penjaga kos" claims something we cannot guarantee.
-- Prices via `formatRupiah`. Never hand-format a rupiah string.
-- One label per intent. "Chat via WhatsApp" is the contact CTA everywhere;
-  don't invent a synonym per section.
+- Prices via `formatPrice(value, locale, currency)` (`src/lib/format.ts`) with
+  the locale and `config.mata_uang`. Never hand-format a price string; zero or
+  blank shows `Tanya kami` / `Ask us`.
+- Status display labels come only from `sharedText[locale].status`.
+- One label per intent. `sharedText[locale].contactCta` ("Chat via WhatsApp") is
+  the contact CTA everywhere; don't invent a synonym per section.
+- Docs quote screen labels exactly as they appear in `src/lib/i18n/*.ts`.
 
 ## #generated
 
 Never hand-edit:
 
-| File                            | Regenerate with                                                    |
-| ------------------------------- | ------------------------------------------------------------------ |
-| `src/routeTree.gen.ts`          | `npm run build` (not `tsr generate` — it drops the Register block) |
-| `src/data/snapshot.json`        | `SHEET_ID=... npm run snapshot` (the dev seed, not a fallback)     |
-| `docs/kozy-sheet-template.xlsx` | `python3 scripts/make-sheet-template.py`                           |
-| `package-lock.json`             | npm                                                                |
+| File                               | Regenerate with                                                   |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| `src/routeTree.gen.ts`             | `npm run build` (not `tsr generate`; it drops the Register block) |
+| `src/data/snapshot.json`           | `SHEET_ID=... npm run snapshot` (the dev seed, not a fallback)    |
+| `docs/kozy-sheet-template.xlsx`    | `python3 scripts/make-sheet-template.py`                          |
+| `docs/kozy-sheet-template-en.xlsx` | `python3 scripts/make-sheet-template.py --lang en`                |
+| `package-lock.json`                | npm                                                               |
 
-The `.xlsx` is built from `snapshot.json`, so refresh the seed first. It
-ships formula-free on purpose: an unverifiable `#NAME?` in a client handover
-file is worse than no summary.
+The `.xlsx` templates are built from `snapshot.json` (Indonesian) and
+`scripts/sample-en.json` (English); refresh the seeds first. The data tabs are
+formula-free on purpose; the read-only `🔒 Ringkasan` / `🔒 Summary` tab carries
+the count and lowest-price formulas, and tests read both templates back.
 
 ## #docs-language
 
-The UI is Indonesian, and so is the client handover: `docs/sop-client.md`,
-`docs/sheet-template.md`, and the `Panduan` tab of the workbook. `docs/harness/**`,
-`README.md`, and code comments stay English (they are for developers). When UI
-copy changes, update the labels quoted inside the client docs so they still
-match the screen.
+UI copy exists in Indonesian and English. The client docs come in pairs:
+`docs/sop-client.md` and `docs/sheet-template.md` are Indonesian;
+`docs/owner-guide.md` and `docs/sheet-template-en.md` are English.
+`docs/setup-with-ai.md` is English and `docs/panduan-ai.md` is Indonesian.
+`docs/harness/**`, `docs/design/**`, `README.md`, and code comments stay
+English. When UI copy changes, update the quoted labels in both client guides
+so they still match the screen.

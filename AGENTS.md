@@ -39,12 +39,14 @@ Diff-driven. Load ONLY sections matching changed paths, never a whole doc.
 
 | Changed path                                                 | Doc · sections                                                |
 | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| `src/lib/{csv,schema,sheet,select,store}.ts`                 | architecture.md · #sheet-contract #resilience #server-only    |
+| `src/lib/{csv,schema,tabs,sheet,select,store}.ts`            | architecture.md · #sheet-contract #resilience #server-only    |
 | `src/lib/check-sheet.ts`                                     | architecture.md · #sheet-contract · testing.md · #unit        |
 | `src/lib/{catalog,http}.ts`                                  | architecture.md · #server-fns #caching                        |
 | `src/routes/**`                                              | architecture.md · #routing #caching · conventions.md · #route |
 | `src/components/**`                                          | conventions.md · #component #design-tokens #copy              |
 | `src/components/ui/**`                                       | conventions.md · #shadcn                                      |
+| `src/lib/theme.ts`                                           | conventions.md · #design-tokens                               |
+| `src/lib/i18n/**`                                            | conventions.md · #copy                                        |
 | `src/data/snapshot.json` · `scripts/**`                      | architecture.md · #resilience · conventions.md · #generated   |
 | `docs/**`                                                    | conventions.md · #docs-language                               |
 | any new `src/lib/*.ts`                                       | testing.md · #unit                                            |
@@ -58,8 +60,9 @@ Classify each changed file by path → load matching sections → check every
 changed file against them. One violation = FAIL. On FAIL: list violations
 with file+line, fix all, re-run G1 from scratch. Doubt = fail.
 Auto-fail: `any` · relative imports past one level · new `src/lib/*.ts` with
-no test · a new colour outside `src/styles.css` · hand-edited
-`src/routeTree.gen.ts` · a Sheet column or status value renamed.
+no test · a new colour outside `src/styles.css` or the owner override in
+`src/lib/theme.ts` · hand-edited `src/routeTree.gen.ts` · a Sheet column or
+status value renamed.
 
 G2 — `npm run check` (prettier). Never widen `.prettierignore` to pass.
 G3 — `npm run lint` (eslint).
@@ -70,15 +73,35 @@ G7 — Route-tree drift. `src/routeTree.gen.ts` is generated **by the build**,
 not by `tsr generate` (the CLI omits the Register block). Never hand-edit.
 
 Always: no secrets in code · no `console.log` in shipped code · no unused deps.
+The refresh secret (`PURGE_SECRET`) may live in the Sheet guide tab: it can
+only trigger a cache re-read at `/purge?secret=`, never read private data or
+change anything. Any other secret never goes in the Sheet or the repo.
 
 ## Non-negotiables
 
-**The Sheet contract is frozen.** Tabs `config` `lokasi` `kamar`; Indonesian
-column names; status values `kosong` `dibooking` `terisi`. The owner's
-spreadsheet and `docs/` depend on them. Renaming one is a breaking change to a
-file this repo does not control. The three status _values_ are mapped to their
-display label in exactly one place, `statusLabel` in
-`src/components/status-badge.tsx`; read it before adding a status anywhere.
+**The Sheet contract is frozen, with English aliases.** Canonical tabs are
+`config` `lokasi` `kamar` `denah`; English tab names (`locations`, `rooms`,
+`floor_plan`) and English column, config-key, status, direction, and marker
+names are accepted as aliases (`src/lib/tabs.ts`, the alias maps in
+`src/lib/schema.ts` and `src/lib/check-sheet.ts`). Canonical columns stay
+Indonesian; renaming a canonical column or status value is a breaking change
+to a file this repo does not control. Only `config` and `lokasi` are required;
+`kamar` and `denah` are optional and the site hides what is blank. Status
+values `kosong` `dibooking` `terisi` map to English aliases `available`
+`booked` `occupied` and are displayed only through
+`sharedText[locale].status` (`src/lib/i18n/shared.ts`); read it before adding
+a status anywhere.
+
+**A Sheet read failure is an outage, never "no rooms".** `kamar` and `denah`
+tabs that are genuinely absent or empty mean an optional tab; a network, HTTP,
+HTML, or empty-`lokasi` failure throws in `readCatalog` so the last good copy
+stays on screen. Never turn a failed fetch into an empty room list.
+
+**Owner colours come from the Sheet.** `config.warna_utama` and
+`config.warna_aksen` are converted to CSS token overrides at runtime by
+`themeVars` in `src/lib/theme.ts`, with contrast adjustment; blank or
+malformed values keep the defaults in `src/styles.css`. No other hardcoded
+colour outside `src/styles.css` and `src/lib/theme.ts`.
 
 **Run `npm run check:sheet -- <id-or-link>` before deploying a new or edited
 Sheet.** It validates against the same schemas and prints one plain line per
@@ -113,22 +136,33 @@ prefill is the conversion mechanism, not decoration.
 
 ```
 src/
-├── routes/          file-based routes; `locations.$slug.type.$type.tsx` = /locations/:slug/type/:type
+├── routes/          file-based; `{-$locale}/index.tsx` → `/`, `{-$locale}/locations.$slug.index.tsx` → `/locations/:slug`
+│   │                unprefixed wrappers `index.tsx`, `locations.$slug.index.tsx` reuse the same loaders
+│   └── purge.tsx    → `/purge`
 ├── components/      presentational; ui/ is shadcn (owned, customised)
 ├── lib/
-│   ├── csv.ts       RFC 4180 parser (gviz quotes fields)
-│   ├── schema.ts    zod row schemas + per-row parse
+│   ├── csv.ts       RFC 4180 parser, stripOptionalSuffix
+│   ├── schema.ts    zod row schemas, alias maps, per-row parse
+│   ├── tabs.ts      gviz tab fetch, Indonesian and English tab aliases
 │   ├── check-sheet.ts  pure Sheet validation for `npm run check:sheet`
 │   ├── sheet.ts     SERVER ONLY: fetch, 60s cache, last-good fallback
 │   ├── store.ts     SERVER ONLY: last-good persistence (memory/file)
 │   ├── select.ts    pure selectors, safe to import anywhere
 │   ├── catalog.ts   server fns (loadCatalog, purgeSheetCache)
-│   └── http.ts      sheetCacheHeaders, noStoreHeaders
+│   ├── http.ts      sheetCacheHeaders, noStoreHeaders
+│   ├── localize.ts  per-locale text and list selection with fallback
+│   ├── format.ts    formatPrice (locale + config currency)
+│   ├── theme.ts     themeVars from Sheet config colours
+│   ├── wa.ts        WhatsApp links with room/type/location context
+│   ├── photo.ts     Drive photo URL resolution
+│   ├── utils.ts     cn helper
+│   └── i18n/        UI copy in id and en: home.ts, location.ts, shared.ts, purge.ts, locale.ts
 ├── data/snapshot.json   dev seed (SHEET_ID unset only); regenerate, never hand-edit
-└── styles.css       ALL design tokens live here
-docs/                 setup-with-ai.md + client handover (Indonesian) + harness/
+└── styles.css       ALL default design tokens live here; Sheet colours override via lib/theme.ts
+docs/                 setup-with-ai.md (English agent path), owner guides (ID + EN), Sheet templates, harness/ (English)
 scripts/
-├── make-sheet-template.py  builds the client .xlsx from a JSON snapshot
+├── make-sheet-template.py  builds both client .xlsx templates from JSON snapshots
+├── sample-en.json          sample data for the English template
 ├── check-sheet.mjs         fetches the tabs for check-sheet.ts
 └── snapshot.mjs            refreshes the dev seed from the live Sheet
 ```
@@ -138,14 +172,18 @@ scripts/
 - `#/*` → `src/*` (package.json imports + tsconfig paths). `@/*` also resolves.
 - Build runs without `SHEET_ID` on purpose and serves the dev seed (`source: 'seed'`). Keep it that way.
 - With `SHEET_ID` set, the build also bakes the Sheet into `virtual:build-snapshot` as the last-resort fallback. A failed read warns and bakes `null`; it never fails the build.
-- `/purge` needs `PURGE_SECRET`; without it the page says so rather than 500ing.
-- One light theme only. No dark mode, no `prefers-color-scheme` override, no class, no JS, no toggle.
+- `/purge` needs `PURGE_SECRET`; without it the page says so rather than 500ing. The refresh secret may sit in the Sheet guide tab because it only triggers a re-read.
+- Routes live under `src/routes/{-$locale}/`: the unprefixed URL serves the main language (`config.bahasa`, default `id`), and the other language is prefixed `/en` or `/id`. `resolveLocale` in `src/lib/i18n/locale.ts` redirects a main-language prefix and 404s an unknown one.
+- UI copy lives in `src/lib/i18n/*.ts` in both Indonesian and English. Never hardcode user-facing text in a component.
+- One light theme only. No dark mode, no `prefers-color-scheme` override, no class, no JS, no toggle. Owner colours from `config` override tokens through `src/lib/theme.ts`.
 - `devtools()` stays first in `vite.config.ts`.
 - `.agents/` and `.claude/` are vendored skills; prettier ignores them.
 - Two hosts: Vercel uses `vercel.json` and `api/index.mjs`; Netlify uses
   `netlify.toml` and `npm run build:netlify` (the normal build is Vercel's).
-- `docs/setup-with-ai.md` is the English agent-facing setup path;
-  `docs/sop-client.md` is the Indonesian owner guide.
+- `docs/setup-with-ai.md` and `docs/panduan-ai.md` are the English and Indonesian
+  agent-facing setup paths; `docs/sop-client.md` and `docs/sheet-template.md` are
+  the Indonesian owner docs; `docs/owner-guide.md` and `docs/sheet-template-en.md`
+  are their English pair.
 - `my-kost.*` is where guided setup writes `my-kost.json` and
   `my-kost.xlsx`; they are gitignored and must never be committed.
 
@@ -162,6 +200,8 @@ scripts/
 - Smallest change that does the job. One concern per change.
 - Say when unsure. A flagged uncertainty beats a confident wrong answer.
 - No scope creep. Don't add a feature because the framework supports it.
-- UI copy is Indonesian. `docs/harness/**`, `docs/setup-with-ai.md`, `README.md`,
-  and code comments stay English; `docs/sop-client.md` and
-  `docs/sheet-template.md` stay Indonesian.
+- UI copy lives in `src/lib/i18n/*.ts` in Indonesian and English.
+  `docs/harness/**`, `docs/design/**`, `docs/setup-with-ai.md`,
+  `docs/owner-guide.md`, `docs/sheet-template-en.md`, `README.md`, and code
+  comments stay English; `docs/sop-client.md`, `docs/sheet-template.md`, and
+  `docs/panduan-ai.md` stay Indonesian.

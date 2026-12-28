@@ -2,49 +2,78 @@
 
 ## Layers
 
-| Layer                     | Responsibility                                        |
-| ------------------------- | ----------------------------------------------------- |
-| `src/routes/**`           | loader + head + headers + page composition            |
-| `src/lib/catalog.ts`      | server fns, the only bridge from route to Sheet       |
-| `src/lib/sheet.ts`        | fetch, 60s cache, last-good fallback. **Server only** |
-| `src/lib/store.ts`        | last-good persistence: memory, file. **Server only**  |
-| `src/lib/{csv,schema}.ts` | parse and validate raw rows                           |
-| `src/lib/select.ts`       | pure selectors over a parsed catalogue                |
-| `src/components/**`       | presentation only, no fetching, no `process.env`      |
+| Layer                          | Responsibility                                                        |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `src/routes/**`                | loader + head + headers + page composition                            |
+| `src/lib/catalog.ts`           | server fns, the only bridge from route to Sheet                       |
+| `src/lib/sheet.ts`             | fetch, 60s cache, last-good fallback. **Server only**                 |
+| `src/lib/store.ts`             | last-good persistence: memory, file. **Server only**                  |
+| `src/lib/{csv,schema,tabs}.ts` | parse, validate and fetch raw rows, Indonesian tabs + English aliases |
+| `src/lib/select.ts`            | pure selectors over a parsed catalogue                                |
+| `src/lib/localize.ts`          | per-locale text and list selection with fallback                      |
+| `src/lib/theme.ts`             | owner Sheet colours → CSS token overrides                             |
+| `src/lib/i18n/*`               | UI copy for `id` and `en`                                             |
+| `src/components/**`            | presentation only, no fetching, no `process.env`                      |
 
-Import direction is one way: routes → catalog → sheet → store → schema/csv.
-Components may import `select.ts`, never `sheet.ts`, `store.ts`, or
+Import direction is one way: routes → catalog → sheet → tabs/store → schema/csv.
+Components may import `select.ts` and `i18n/*`, never `sheet.ts`, `store.ts`, or
 `catalog.ts` internals.
 
 ## #sheet-contract
 
-Three required tabs plus one optional (`denah`), read as CSV via gviz. No GCP
-project, no API key; the Sheet is shared "Anyone with the link, Viewer".
+Only `config` and `lokasi` are required. `kamar` (rooms) and `denah` (floor
+plan) are optional: rooms, prices, sizes, floors, photos, and the floor plan may
+be blank, and the site hides the sections that are blank. Read as CSV via gviz.
+No GCP project, no API key; the Sheet is shared "Anyone with the link, Viewer".
+
+Canonical Indonesian tabs and columns are frozen. `src/lib/tabs.ts` fetches the
+Indonesian tabs first, and falls back to the English tab names (`locations`,
+`rooms`, `floor_plan`) when `lokasi` is not recognised. English column,
+config-key, status, direction, and marker names are accepted aliases in the
+maps in `src/lib/schema.ts` (`columnAliases`, `statusAliases`, `arahAliases`,
+`planMarkerAliases`) and `src/lib/check-sheet.ts`; canonical record keys stay
+Indonesian.
 
 ```
 config: key, value
+        keys: brand, tagline, wa_default, alamat_kantor, bahasa, mata_uang,
+              warna_utama, warna_aksen, judul_utama, judul_kamar,
+              judul_ketersediaan, judul_kontak, teks_kontak
+              (+ _id / _en variants for text keys)
 lokasi: slug, nama, alamat, gmaps_url, lat, lng, deskripsi, fasilitas,
-        nomor_wa, foto_urls, aktif
+        nomor_wa, foto_urls, aktif, deskripsi_id, deskripsi_en,
+        fasilitas_id, fasilitas_en
 kamar:  kode, lokasi_slug, lantai, luas_m2, tipe, harga_bulanan, status,
-        fasilitas, foto_urls, catatan, aktif
-denah:  lokasi_slug, lantai, baris, sel, arah          (optional tab)
+        fasilitas, foto_urls, catatan, aktif, tipe_id, tipe_en,
+        fasilitas_id, fasilitas_en, catatan_id, catatan_en   (optional tab)
+denah:  lokasi_slug, lantai, baris, sel, arah                (optional tab)
 ```
-
-The three required tabs are frozen, in Indonesian, because the owner's
-spreadsheet and `docs/` describe them. `status` is `kosong | dibooking |
-terisi`. `tipe` is free text on purpose: it is how the owner names room types
-without a deploy.
 
 Column semantics that are easy to get wrong:
 
-- `aktif=FALSE` hides a row; rows are never deleted.
+- `aktif=FALSE` hides a row; a blank `aktif` cell also parses as false (the
+  template marks it required). Rows are never deleted.
 - `nomor_wa` may be blank → falls back to `config.wa_default`.
+- `status` is `kosong | dibooking | terisi`, with English aliases `available |
+booked | occupied`; an unknown or blank value falls back to `terisi`. The
+  display label comes only from `sharedText[locale].status`
+  (`src/lib/i18n/shared.ts`).
+- `tipe` is free text on purpose: it is how the owner names room types without
+  a deploy; a blank value becomes `Standard`.
 - `fasilitas` and `foto_urls` are comma-separated, split at parse time.
 - Rooms sharing a `tipe` are one product. Their facilities are intersected,
   never unioned, so a type card cannot oversell.
+- Second-language text uses `_id` / `_en` fields (`localizeCatalog` in
+  `src/lib/localize.ts`). The plain field is the main language from
+  `config.bahasa`; if the other-language field is blank, the filled text is
+  used in both languages. There is no automatic translation.
+- Owner colours: `warna_utama` / `warna_aksen` (hex `#rrggbb`) become token
+  overrides through `themeVars` in `src/lib/theme.ts`, contrast-adjusted; blank
+  or malformed values keep the defaults in `src/styles.css`.
 
-`denah` is additive and **fetched tolerantly**: `fetchTab('denah').catch(() =>
-[])` inside `readCatalog`'s `Promise.all`, so a missing tab, revoked share, or
+`denah` is additive and **fetched tolerantly**: `fetchSheetTabs` turns a missing
+or unrecognised tab into an empty CSV, and `readCatalog` maps a failed `denah`
+fetch to `[]` inside its record build, so a missing tab, revoked share, or
 non-CSV response on it alone yields no drawing rather than failing the whole
 read. Each row is one visual row of a floor; `sel` is comma-separated cell
 tokens (a room `kode`, one of `pintu|tangga|lift|lorong`, `.` for a gap, or free
@@ -64,13 +93,16 @@ and an honest error beats wrong data.**
 1. **Skip the row.** `parseRows` validates each row alone. A failure is pushed
    to `skipped` with its 1-based sheet row number and reported at `/purge`.
    Nothing throws.
-2. **Last good copy.** Fetch failure, revoked sharing, non-CSV response, or an
-   empty `lokasi` tab → the last catalogue that was read successfully, from
-   `src/lib/store.ts`: in-process memory, then a file under `CACHE_DIR`
-   (default `.cache/`, `/tmp/kozy-cache` when `VERCEL`, `NETLIFY` or
-   `AWS_LAMBDA_FUNCTION_NAME` is set). Served with
+2. **Last good copy.** Fetch failure, revoked sharing, non-CSV response, an
+   empty `lokasi` tab, or a failed `kamar` fetch → the last catalogue that was
+   read successfully, from `src/lib/store.ts`: in-process memory, then a file
+   under `CACHE_DIR` (default `.cache/`, `/tmp/kozy-cache` when `VERCEL`,
+   `NETLIFY` or `AWS_LAMBDA_FUNCTION_NAME` is set). Served with
    `source: 'cache'`. `store.persist()` writes both on every successful fetch;
-   `clearCatalogCache()` (a `/purge`) never evicts them.
+   `clearCatalogCache()` (a `/purge`) never evicts them. A failed `kamar` read
+   is an outage, never "no rooms": `readCatalog` throws so the last good copy
+   stays on screen. A genuinely missing or empty `kamar` tab is optional and
+   means the location has no rooms yet.
 3. **Build-time snapshot.** Neither survives a cold instance, so the
    `build-snapshot` plugin in `vite.config.ts` reads the Sheet at build time and
    inlines it into the server bundle as `virtual:build-snapshot`. Served with
@@ -88,8 +120,8 @@ and an honest error beats wrong data.**
 `src/data/snapshot.json` is **not** a resilience layer. It is a dev seed,
 rendered (`source: 'seed'`) only when `SHEET_ID` is unset — local dev and the
 CI build. Regenerate with `npm run snapshot`; never hand-edit.
-`scripts/make-sheet-template.py` rebuilds the client's `.xlsx` from the same
-file so the two cannot drift.
+`scripts/make-sheet-template.py` rebuilds both client `.xlsx` templates from
+`snapshot.json` and `scripts/sample-en.json` so they cannot drift.
 
 Load on Google is one fetch per tab per 60 seconds per instance, constant with
 traffic. Do not add a per-request fetch.
@@ -113,20 +145,33 @@ npm run build && grep -l "Kozy Canggu" dist/client/assets/*.js   # must find not
 these, never `getCatalog` directly. `loadCatalog` resolves to `Catalog | null`
 (`null` = Sheet unreachable and no saved copy). `purgeSheetCache` validates its
 secret, clears the in-process cache (not the persisted copy), then re-reads so
-`/purge` can report what the Sheet actually returned — including "could not be
-read" when the re-read is `null`. There is no CDN purge: the edge copy carries a
-60-second TTL and ages out on its own.
+`/purge` can report what the Sheet actually returned, including "could not be
+read" when the re-read is `null` and Sheet check problems/notes in the page
+language. There is no CDN purge: the edge copy carries a 60-second TTL and ages
+out on its own. `PURGE_SECRET` may be stored in the Sheet guide tab because it
+only grants this re-read, never data access or edits; any other secret must
+never live in the Sheet or the repo.
 
 ## #routing
 
-File-based, flat. `index.tsx` → `/`, `locations.$slug.index.tsx` →
-`/locations/:slug`, `purge.tsx` → `/purge`. Slugs are matched against Sheet
-contents at request time, so a new location needs no route and no deploy. Room
-types have no route of their own: the location page groups by the `tipe` column
-and shows every type's detail inline, in a dialog.
+File-based under `src/routes/{-$locale}/`. The optional `{-$locale}` segment is
+resolved by `resolveLocale` (`src/lib/i18n/locale.ts`) against the main
+language from `config.bahasa` (default `id`): unprefixed URLs serve the main
+language, the other language uses `/en` or `/id`, a main-language prefix
+redirects to the unprefixed URL, and any other prefix throws not-found.
 
-A missing slug renders a friendly not-found page inside the normal shell, not a
-thrown 404 — the Sheet is user-edited and typos are expected.
+- `{-$locale}/index.tsx` → `/` or `/<locale>`
+- `{-$locale}/locations.$slug.index.tsx` → `/locations/:slug` or
+  `/<locale>/locations/:slug`
+- `index.tsx` and `locations.$slug.index.tsx` are unprefixed wrappers that
+  reuse the same loaders, heads, and headers so existing links keep their hrefs
+- `purge.tsx` → `/purge` (unprefixed, `noindex`)
+
+Slugs are matched against Sheet contents at request time, so a new location
+needs no route and no deploy. Room types have no route of their own: the
+location page groups by the `tipe` column and shows every type's detail inline,
+in a dialog. A missing slug renders a friendly not-found page inside the normal
+shell, not a thrown 404: the Sheet is user-edited and typos are expected.
 
 ## #caching
 
