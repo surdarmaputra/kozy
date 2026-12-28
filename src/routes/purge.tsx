@@ -40,17 +40,17 @@ function Purge() {
       id="konten"
       className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col justify-center px-4 py-16"
     >
-      <div className="card-soft rounded-xl bg-card p-7 sm:p-9">
-        <Icon
-          className={`size-9 ${result.ok ? 'text-status-kosong' : 'text-status-dibooking'}`}
-          aria-hidden
-        />
-        <h1 className="mt-5 text-2xl font-bold tracking-tight">
-          {result.message}
-        </h1>
-        <p className="mt-3 leading-relaxed text-muted-foreground">
-          {result.detail}
-        </p>
+      <div>
+        <div className="rounded-2xl bg-lamp p-7 sm:p-9">
+          <Icon
+            className={`size-9 ${result.ok ? 'text-night' : 'text-status-dibooking'}`}
+            aria-hidden
+          />
+          <h1 className="mt-5 text-[1.5625rem] leading-tight">
+            {result.message}
+          </h1>
+          <p className="mt-3 text-lamp-muted">{result.detail}</p>
+        </div>
 
         {result.diagnostics ? (
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
@@ -83,7 +83,7 @@ function Purge() {
           </div>
         ) : null}
 
-        <Button asChild className="mt-8 h-11 w-full">
+        <Button asChild size="lg" className="mt-8 h-14 w-full text-base">
           <Link to="/">Buka website</Link>
         </Button>
       </div>
