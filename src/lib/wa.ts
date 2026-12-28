@@ -28,7 +28,7 @@ export function waLinkForRoom(
       ? `${formatPrice(kamar.harga_bulanan, locale, currency)} ${locale === 'id' ? 'per bulan' : 'per month'}`
       : '',
     kamar.luas_m2 > 0 ? `${kamar.luas_m2} m²` : '',
-    kamar.lantai > 0
+    (kamar.lantai ?? 0) > 0
       ? `${locale === 'id' ? 'lantai' : 'floor'} ${kamar.lantai}`
       : '',
   ].filter(Boolean)
