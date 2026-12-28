@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PurgeRouteImport } from './routes/purge'
+import { Route as Char123LocaleChar125IndexRouteImport } from './routes/{-$locale}/index'
 import { Route as LocationsSlugIndexRouteImport } from './routes/locations.$slug.index'
+import { Route as Char123LocaleChar125LocationsSlugIndexRouteImport } from './routes/{-$locale}/locations.$slug.index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -23,40 +25,76 @@ const PurgeRoute = PurgeRouteImport.update({
   path: '/purge',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char123LocaleChar125IndexRoute =
+  Char123LocaleChar125IndexRouteImport.update({
+    id: '/{-$locale}/',
+    path: '/{-$locale}/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LocationsSlugIndexRoute = LocationsSlugIndexRouteImport.update({
   id: '/locations/$slug/',
   path: '/locations/$slug/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char123LocaleChar125LocationsSlugIndexRoute =
+  Char123LocaleChar125LocationsSlugIndexRouteImport.update({
+    id: '/{-$locale}/locations/$slug/',
+    path: '/{-$locale}/locations/$slug/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/purge': typeof PurgeRoute
+  '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
   '/locations/$slug/': typeof LocationsSlugIndexRoute
+  '/{-$locale}/locations/$slug/': typeof Char123LocaleChar125LocationsSlugIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/purge': typeof PurgeRoute
+  '/{-$locale}': typeof Char123LocaleChar125IndexRoute
   '/locations/$slug': typeof LocationsSlugIndexRoute
+  '/{-$locale}/locations/$slug': typeof Char123LocaleChar125LocationsSlugIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/purge': typeof PurgeRoute
+  '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
   '/locations/$slug/': typeof LocationsSlugIndexRoute
+  '/{-$locale}/locations/$slug/': typeof Char123LocaleChar125LocationsSlugIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/purge' | '/locations/$slug/'
+  fullPaths:
+    | '/'
+    | '/purge'
+    | '/{-$locale}/'
+    | '/locations/$slug/'
+    | '/{-$locale}/locations/$slug/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/purge' | '/locations/$slug'
-  id: '__root__' | '/' | '/purge' | '/locations/$slug/'
+  to:
+    | '/'
+    | '/purge'
+    | '/{-$locale}'
+    | '/locations/$slug'
+    | '/{-$locale}/locations/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/purge'
+    | '/{-$locale}/'
+    | '/locations/$slug/'
+    | '/{-$locale}/locations/$slug/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PurgeRoute: typeof PurgeRoute
+  Char123LocaleChar125IndexRoute: typeof Char123LocaleChar125IndexRoute
   LocationsSlugIndexRoute: typeof LocationsSlugIndexRoute
+  Char123LocaleChar125LocationsSlugIndexRoute: typeof Char123LocaleChar125LocationsSlugIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -75,11 +113,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PurgeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/{-$locale}/': {
+      id: '/{-$locale}/'
+      path: '/{-$locale}'
+      fullPath: '/{-$locale}/'
+      preLoaderRoute: typeof Char123LocaleChar125IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/locations/$slug/': {
       id: '/locations/$slug/'
       path: '/locations/$slug'
       fullPath: '/locations/$slug/'
       preLoaderRoute: typeof LocationsSlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/{-$locale}/locations/$slug/': {
+      id: '/{-$locale}/locations/$slug/'
+      path: '/{-$locale}/locations/$slug'
+      fullPath: '/{-$locale}/locations/$slug/'
+      preLoaderRoute: typeof Char123LocaleChar125LocationsSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -88,7 +140,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PurgeRoute: PurgeRoute,
+  Char123LocaleChar125IndexRoute: Char123LocaleChar125IndexRoute,
   LocationsSlugIndexRoute: LocationsSlugIndexRoute,
+  Char123LocaleChar125LocationsSlugIndexRoute:
+    Char123LocaleChar125LocationsSlugIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

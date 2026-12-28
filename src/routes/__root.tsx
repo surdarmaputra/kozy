@@ -1,6 +1,8 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
+import { useDocumentLocale } from '#/components/site-provider'
+import { sharedText } from '#/lib/i18n/shared'
 
 import appCss from '../styles.css?url'
 
@@ -25,8 +27,10 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const locale = useDocumentLocale()
+
   return (
-    <html lang="id">
+    <html lang={locale}>
       <head>
         <HeadContent />
       </head>
@@ -35,7 +39,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           href="#konten"
           className="fixed top-3 left-3 z-50 -translate-y-24 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform duration-150 focus:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
         >
-          Lewati ke konten
+          {sharedText[locale].skipToContent}
         </a>
         {children}
         <TanStackDevtools

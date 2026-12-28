@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
+import { useSite } from '#/components/site-provider'
+import { sharedText } from '#/lib/i18n/shared'
 import { cn } from '#/lib/utils'
 
 const SHOW_DELAY_MS = 120
@@ -16,6 +18,7 @@ type Phase = 'idle' | 'active' | 'finishing'
  * visible run so the user always registers that something happened.
  */
 export function NavigationProgress() {
+  const { locale } = useSite()
   const isLoading = useRouterState({ select: (state) => state.isLoading })
   const [phase, setPhase] = useState<Phase>('idle')
   const phaseRef = useRef<Phase>('idle')
@@ -93,7 +96,7 @@ export function NavigationProgress() {
   return (
     <div
       role="progressbar"
-      aria-label="Memuat halaman"
+      aria-label={sharedText[locale].loadingPage}
       aria-hidden={phase === 'idle'}
       className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] overflow-hidden"
     >
