@@ -17,7 +17,9 @@ import { Button } from '#/components/ui/button'
 import { loadCatalog } from '#/lib/catalog'
 import { noStoreHeaders, sheetCacheHeaders } from '#/lib/http'
 import { resolveLocale } from '#/lib/i18n/locale'
+import { locationText } from '#/lib/i18n/location'
 import { sharedText } from '#/lib/i18n/shared'
+import { localizeCatalog } from '#/lib/localize'
 import {
   activeLokasi,
   findLokasi,
@@ -55,9 +57,11 @@ export function locationHead(
   loaderData: LocationLoaderData | undefined,
   slug: string,
 ) {
-  const catalog = loaderData?.catalog ?? null
   const locale = loaderData?.locale ?? 'id'
   const text = sharedText[locale]
+  const lt = locationText[locale]
+  const rawCatalog = loaderData?.catalog ?? null
+  const catalog = rawCatalog ? localizeCatalog(rawCatalog, locale) : null
   const lokasi = catalog ? findLokasi(catalog, slug) : undefined
   const brand = catalog?.config.brand ?? 'Kozy'
   const settings = siteSettings(catalog?.config)
@@ -72,13 +76,21 @@ export function locationHead(
 
   const rooms = catalog ? roomsFor(catalog, lokasi.slug) : []
   const kosong = rooms.filter((room) => room.status === 'kosong').length
+  const plans = catalog ? floorPlansFor(catalog, lokasi.slug) : []
+  const hasPlans = plans.some((plan) =>
+    rooms.some((room) => room.lantai === plan.lantai),
+  )
+  const waNumber = lokasi.nomor_wa || catalog?.config.wa_default || ''
   const area = lokasi.alamat.split(',')[0]?.trim() ?? ''
   const title = text.locationTitle(lokasi.nama, area)
-  const description = text.locationDescription(
-    kosong,
-    lokasi.nama,
-    lokasi.alamat,
-  )
+  const description = lt.locationDescription({
+    available: kosong,
+    nama: lokasi.nama,
+    alamat: lokasi.alamat,
+    hasRooms: rooms.length > 0,
+    hasPlans,
+    canChat: waNumber.trim() !== '',
+  })
 
   return {
     meta: [
@@ -111,10 +123,11 @@ export function LocationRoute({
   slug: string
 }) {
   if (!data.catalog) return <CatalogUnavailable locale={data.locale} />
+  const catalog = localizeCatalog(data.catalog, data.locale)
 
   return (
-    <SiteProvider catalog={data.catalog} locale={data.locale}>
-      <LokasiPage catalog={data.catalog} slug={slug} />
+    <SiteProvider catalog={catalog} locale={data.locale}>
+      <LokasiPage catalog={catalog} slug={slug} />
     </SiteProvider>
   )
 }
@@ -126,8 +139,9 @@ function LokasiDetail() {
 }
 
 function LokasiPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
-  const { locale, localeParam, price } = useSite()
+  const { locale, localeParam, price, lokasiCount } = useSite()
   const text = sharedText[locale]
+  const lt = locationText[locale]
   const lokasi = findLokasi(catalog, slug)
 
   if (!lokasi) {
@@ -163,6 +177,10 @@ function LokasiPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
     .filter((item) => item > 0)
   const hargaMulai = prices.length > 0 ? Math.min(...prices) : 0
   const waNumber = lokasi.nomor_wa || catalog.config.wa_default
+  const hasRooms = rooms.length > 0
+  const hasCoords = lokasi.lat !== 0 && lokasi.lng !== 0
+  const hasMapsUrl = lokasi.gmaps_url.trim() !== ''
+  const backLabel = lokasiCount > 1 ? text.allLocations : lt.home
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
@@ -177,7 +195,7 @@ function LokasiPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
               className="-ml-1 inline-flex h-11 items-center gap-1.5 rounded-sm px-1 text-sm font-medium text-lamp-muted decoration-2 underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <ArrowLeft className="size-4" aria-hidden />
-              {text.allLocations}
+              {backLabel}
             </Link>
 
             <div className="mt-4 flex flex-col gap-6 md:mt-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
@@ -185,32 +203,38 @@ function LokasiPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
                 <h1 className="text-[2.8125rem] leading-[0.98] break-words md:text-[4.75rem] md:leading-[0.98]">
                   {lokasi.nama}
                 </h1>
-                <p className="mt-4 flex max-w-[60ch] items-start gap-2 text-lamp-muted">
-                  <MapPin className="mt-1 size-5 shrink-0" aria-hidden />
-                  {lokasi.alamat}
-                </p>
+                {lokasi.alamat.trim() !== '' ? (
+                  <p className="mt-4 flex max-w-[60ch] items-start gap-2 text-lamp-muted">
+                    <MapPin className="mt-1 size-5 shrink-0" aria-hidden />
+                    {lokasi.alamat}
+                  </p>
+                ) : null}
               </div>
 
-              <dl className="flex shrink-0 flex-wrap gap-x-10 gap-y-4 lg:pb-1">
-                {hargaMulai > 0 ? (
-                  <div>
-                    <dt className="text-sm text-lamp-muted">
-                      {text.startingFrom}
-                    </dt>
-                    <dd className="num font-display text-[1.375rem] leading-tight font-bold tracking-tight">
-                      {price(hargaMulai)} {text.perMonth}
-                    </dd>
-                  </div>
-                ) : null}
-                <div>
-                  <dt className="text-sm text-lamp-muted">
-                    {text.roomsAvailable}
-                  </dt>
-                  <dd className="num font-display text-[1.375rem] leading-tight font-bold tracking-tight">
-                    {text.availableOf(available.length, rooms.length)}
-                  </dd>
-                </div>
-              </dl>
+              {hargaMulai > 0 || hasRooms ? (
+                <dl className="flex shrink-0 flex-wrap gap-x-10 gap-y-4 lg:pb-1">
+                  {hargaMulai > 0 ? (
+                    <div>
+                      <dt className="text-sm text-lamp-muted">
+                        {text.startingFrom}
+                      </dt>
+                      <dd className="num font-display text-[1.375rem] leading-tight font-bold tracking-tight">
+                        {price(hargaMulai)} {text.perMonth}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {hasRooms ? (
+                    <div>
+                      <dt className="text-sm text-lamp-muted">
+                        {text.roomsAvailable}
+                      </dt>
+                      <dd className="num font-display text-[1.375rem] leading-tight font-bold tracking-tight">
+                        {text.availableOf(available.length, rooms.length)}
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
+              ) : null}
             </div>
 
             <Gallery photos={lokasi.foto_urls} nama={lokasi.nama} />
@@ -249,33 +273,45 @@ function LokasiPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
           </section>
         ) : null}
 
-        <section className="mx-auto w-full max-w-page px-5 py-15 sm:px-10 md:py-24">
-          <RoomPicker
-            types={types}
-            rooms={rooms}
-            plans={plans}
-            lokasi={lokasi}
-            fallbackNumber={catalog.config.wa_default}
-          />
-        </section>
+        {hasRooms ? (
+          <section className="mx-auto w-full max-w-page px-5 py-15 sm:px-10 md:py-24">
+            <RoomPicker
+              types={types}
+              rooms={rooms}
+              plans={plans}
+              lokasi={lokasi}
+              fallbackNumber={catalog.config.wa_default}
+            />
+          </section>
+        ) : null}
 
-        {lokasi.lat !== 0 && lokasi.lng !== 0 ? (
+        {hasCoords || hasMapsUrl ? (
           <section className="mx-auto w-full max-w-page px-5 pb-15 sm:px-10 md:pb-24">
             <h2 className="text-[2.1875rem] leading-[1.05] md:text-5xl md:leading-[1.05]">
               {text.onMap}
             </h2>
-            <div className="mt-7 overflow-hidden rounded-xl bg-muted">
-              <iframe
-                title={text.mapTitle(lokasi.nama)}
-                src={`https://www.google.com/maps?q=${lokasi.lat},${lokasi.lng}&z=16&output=embed`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                className="h-[320px] w-full border-0 sm:h-[420px]"
-              />
-            </div>
-            {lokasi.gmaps_url ? (
-              <Button asChild variant="secondary" className="mt-5 h-12 px-5">
-                <a href={lokasi.gmaps_url} target="_blank" rel="noreferrer">
+            {hasCoords ? (
+              <div className="mt-7 overflow-hidden rounded-xl bg-muted">
+                <iframe
+                  title={text.mapTitle(lokasi.nama)}
+                  src={`https://www.google.com/maps?q=${lokasi.lat},${lokasi.lng}&z=16&output=embed`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="h-[320px] w-full border-0 sm:h-[420px]"
+                />
+              </div>
+            ) : null}
+            {hasMapsUrl ? (
+              <Button
+                asChild
+                variant="secondary"
+                className={cn('h-12 px-5', hasCoords ? 'mt-5' : 'mt-7')}
+              >
+                <a
+                  href={lokasi.gmaps_url.trim()}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   {text.openMaps}
                 </a>
               </Button>

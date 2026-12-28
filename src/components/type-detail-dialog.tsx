@@ -2,6 +2,7 @@
 
 import { Check, MessageCircle } from 'lucide-react'
 import { Photo } from '#/components/photo'
+import { useSite } from '#/components/site-provider'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -11,7 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#/components/ui/dialog'
-import { formatRupiah } from '#/lib/format'
+import { locationText } from '#/lib/i18n/location'
+import { sharedText } from '#/lib/i18n/shared'
 import { waLinkForType } from '#/lib/wa'
 import type { Lokasi } from '#/lib/schema'
 import type { RoomType } from '#/lib/select'
@@ -42,76 +44,103 @@ export function TypeDetailDialog({
     >
       <DialogContent className="max-w-md gap-0 p-0">
         {tipe ? (
-          <div className="flex flex-col">
-            <Photo
-              src={tipe.foto}
-              alt={`Kamar ${tipe.nama} di ${lokasi.nama}`}
-              width={720}
-              className="aspect-[16/10] w-full"
-            />
-
-            <div className="flex flex-col gap-5 p-5 sm:p-6">
-              <DialogHeader className="gap-1.5">
-                <DialogTitle className="text-[1.5625rem]">
-                  {tipe.nama}
-                </DialogTitle>
-                <DialogDescription>{lokasi.nama}</DialogDescription>
-              </DialogHeader>
-
-              <dl className="flex flex-wrap items-end gap-x-8 gap-y-3">
-                {tipe.hargaMin > 0 ? (
-                  <Fact
-                    label="Harga per bulan"
-                    value={
-                      tipe.hargaMin === tipe.hargaMax
-                        ? formatRupiah(tipe.hargaMin)
-                        : `${formatRupiah(tipe.hargaMin)}+`
-                    }
-                  />
-                ) : null}
-                <Fact label="Luas" value={`${formatRange(tipe)} m²`} />
-                <Fact
-                  label="Tersedia"
-                  value={`${tipe.kosong} / ${tipe.rooms.length}`}
-                />
-              </dl>
-
-              {tipe.fasilitas.length > 0 ? (
-                <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
-                  {tipe.fasilitas.map((item) => (
-                    <li key={item} className="flex items-center gap-2 text-sm">
-                      <Check
-                        className="size-4 shrink-0 text-primary-hover"
-                        aria-hidden
-                      />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-
-              <div className="mt-1 flex flex-col gap-2">
-                <Button asChild className="h-12 w-full">
-                  <a
-                    href={waLinkForType(lokasi, tipe, fallbackNumber)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <MessageCircle aria-hidden />
-                    Chat via WhatsApp
-                  </a>
-                </Button>
-                <DialogClose asChild>
-                  <Button variant="secondary" className="h-12 w-full">
-                    Tutup
-                  </Button>
-                </DialogClose>
-              </div>
-            </div>
-          </div>
+          <TypeDetailContent
+            tipe={tipe}
+            lokasi={lokasi}
+            fallbackNumber={fallbackNumber}
+          />
         ) : null}
       </DialogContent>
     </Dialog>
+  )
+}
+
+export function TypeDetailContent({
+  tipe,
+  lokasi,
+  fallbackNumber,
+}: {
+  tipe: RoomType
+  lokasi: Lokasi
+  fallbackNumber: string
+}) {
+  const { locale, currency, price } = useSite()
+  const lt = locationText[locale]
+  const text = sharedText[locale]
+  const photo = tipe.foto
+  const href = waLinkForType(lokasi, tipe, fallbackNumber, {
+    locale,
+    currency,
+  })
+
+  return (
+    <div className="flex flex-col">
+      {photo.trim() !== '' ? (
+        <Photo
+          src={photo}
+          alt={lt.roomPhotoAlt(tipe.nama, lokasi.nama)}
+          width={720}
+          className="aspect-[16/10] w-full"
+        />
+      ) : null}
+
+      <div className="flex flex-col gap-5 p-5 sm:p-6">
+        <DialogHeader className="gap-1.5">
+          <DialogTitle className="text-[1.5625rem]">{tipe.nama}</DialogTitle>
+          <DialogDescription>{lokasi.nama}</DialogDescription>
+        </DialogHeader>
+
+        <dl className="flex flex-wrap items-end gap-x-8 gap-y-3">
+          {tipe.hargaMin > 0 ? (
+            <Fact
+              label={lt.pricePerMonth}
+              value={
+                tipe.hargaMin === tipe.hargaMax
+                  ? price(tipe.hargaMin)
+                  : `${price(tipe.hargaMin)}+`
+              }
+            />
+          ) : null}
+          {tipe.luasMax > 0 ? (
+            <Fact label={lt.sizeLabel} value={`${formatRange(tipe)} m²`} />
+          ) : null}
+          <Fact
+            label={lt.availableFact}
+            value={`${tipe.kosong} / ${tipe.rooms.length}`}
+          />
+        </dl>
+
+        {tipe.fasilitas.length > 0 ? (
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
+            {tipe.fasilitas.map((item) => (
+              <li key={item} className="flex items-center gap-2 text-sm">
+                <Check
+                  className="size-4 shrink-0 text-primary-hover"
+                  aria-hidden
+                />
+                {item}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="mt-1 flex flex-col gap-2">
+          {href ? (
+            <Button asChild className="h-12 w-full">
+              <a href={href} target="_blank" rel="noreferrer">
+                <MessageCircle aria-hidden />
+                {text.contactCta}
+              </a>
+            </Button>
+          ) : null}
+          <DialogClose asChild>
+            <Button variant="secondary" className="h-12 w-full">
+              {lt.close}
+            </Button>
+          </DialogClose>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -127,7 +156,6 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 function formatRange(tipe: RoomType): string {
-  if (tipe.luasMin === 0 && tipe.luasMax === 0) return '-'
   return tipe.luasMin === tipe.luasMax
     ? String(tipe.luasMin)
     : `${tipe.luasMin}-${tipe.luasMax}`
