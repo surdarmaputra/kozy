@@ -7,7 +7,11 @@ import {
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { BuildingWindows } from '#/components/building-windows'
+import { SiteProvider } from '#/components/site-provider'
+import { localizeCatalog } from '#/lib/localize'
 import { kamarSchema, lokasiSchema, parseRows } from '#/lib/schema'
+import { bigKost } from '#/test/catalogs'
+import type { Locale } from '#/lib/i18n/locale'
 import type { Catalog } from '#/lib/schema'
 
 type Row = Record<string, string>
@@ -25,7 +29,26 @@ function room(kode: string, lantai: string, status: string, extra: Row = {}) {
   }
 }
 
-function render(kamar: Array<Row>, lokasi: Array<Row> = [canggu]) {
+function renderCatalog(catalog: Catalog, locale: Locale = 'id') {
+  const localized = locale === 'en' ? localizeCatalog(catalog, locale) : catalog
+  const router = createRouter({
+    routeTree: createRootRoute(),
+    history: createMemoryHistory(),
+  })
+  return renderToStaticMarkup(
+    <RouterContextProvider router={router}>
+      <SiteProvider catalog={localized} locale={locale}>
+        <BuildingWindows catalog={localized} />
+      </SiteProvider>
+    </RouterContextProvider>,
+  )
+}
+
+function render(
+  kamar: Array<Row>,
+  lokasi: Array<Row> = [canggu],
+  locale: Locale = 'id',
+) {
   const skipped: Array<string> = []
   const catalog: Catalog = {
     config: { brand: 'Kozy', tagline: '', wa_default: '', alamat_kantor: '' },
@@ -36,16 +59,7 @@ function render(kamar: Array<Row>, lokasi: Array<Row> = [canggu]) {
     skipped,
   }
   expect(skipped).toEqual([])
-
-  const router = createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory(),
-  })
-  return renderToStaticMarkup(
-    <RouterContextProvider router={router}>
-      <BuildingWindows catalog={catalog} />
-    </RouterContextProvider>,
-  )
+  return renderCatalog(catalog, locale)
 }
 
 const buttonsIn = (html: string) => html.match(/<button.*?<\/button>/g) ?? []
@@ -84,8 +98,76 @@ describe('BuildingWindows', () => {
       room('B1', '2', 'terisi'),
     ])
 
-    const floors = [...html.matchAll(/aria-label="Lantai (\d+)"/g)]
+    const floors = [...html.matchAll(/aria-label="Lantai (\d+) · /g)]
     expect(floors.map((match) => match[1])).toEqual(['3', '2', '1'])
+  })
+
+  it.each([14, 40])(
+    'renders one floor row for %i rooms on one floor',
+    (count) => {
+      const rooms = Array.from({ length: count }, (_, index) =>
+        room(`A${index + 1}`, '1', 'kosong'),
+      )
+      const html = render(rooms)
+
+      expect(html.match(/role="group"/g)).toHaveLength(1)
+      expect(html.match(/<ul\b/g)).toHaveLength(2)
+      expect(buttonsIn(html)).toHaveLength(count)
+      expect(html).toContain(`Lantai 1 · ${count} dari ${count} tersedia`)
+    },
+  )
+
+  it('labels each floor with its own availability count in both languages', () => {
+    const rooms = Array.from({ length: 14 }, (_, index) =>
+      room(`A${index + 1}`, '1', index < 3 ? 'kosong' : 'terisi'),
+    )
+
+    const id = render(rooms)
+    expect(id).toContain('Lantai 1 · 3 dari 14 tersedia')
+
+    const en = render(rooms, [canggu], 'en')
+    expect(en).toContain('Floor 1 · 3 of 14 available')
+    expect(en).toContain('The lamps are on, rooms are available')
+    expect(en).toContain('Available')
+    expect(en).toContain('Occupied')
+    expect(en).toContain('View room A1')
+    expect(en).not.toContain('Tersedia')
+    expect(en).not.toContain('Lampu menyala')
+  })
+
+  it('shows only the availability count for rooms without a floor', () => {
+    const html = render([room('A1', '', 'kosong'), room('A2', '', 'terisi')])
+
+    expect(html).toContain('1 dari 2 tersedia')
+    expect(html).not.toContain('Lantai')
+  })
+
+  it('makes each floor strip a named, focusable group of tappable windows', () => {
+    const html = render([room('A1', '1', 'kosong')])
+    const group = html.match(/<div[^>]*role="group"[^>]*>/)?.[0] ?? ''
+
+    expect(group).toContain('aria-label="Lantai 1 · 1 dari 1 tersedia"')
+    expect(group).toContain('tabindex="0"')
+    expect(html).toContain('min-w-[3.25rem]')
+    expect(html).toContain('overflow-x-auto')
+  })
+
+  it('shows a neutral locations heading and no availability copy without rooms', () => {
+    const html = render([], [canggu])
+
+    expect(html).toContain('>Lokasi</h2>')
+    expect(html).toContain('Lihat lokasi')
+    expect(html).not.toContain('Semua kamar')
+    expect(html).not.toContain('Lampu menyala')
+    expect(html).not.toContain('dari 0')
+  })
+
+  it('shows six locations first and a button to reveal the rest', () => {
+    const html = renderCatalog(bigKost)
+
+    expect(html.match(/<article\b/g)).toHaveLength(6)
+    expect(html).toContain('Tampilkan semua lokasi (8)')
+    expect(html).not.toContain('Kozy Kost 8')
   })
 
   it('counts rooms, quotes the lowest price and links to the location', () => {
@@ -141,6 +223,8 @@ describe('BuildingWindows', () => {
 
     expect(html).toContain('Kozy Sanur')
     expect(html).toContain('href="/locations/sanur"')
+    expect(html).toContain('Lihat kamar')
+    expect(html).toContain('Lihat lokasi')
     expect(html.match(/aria-label="Lantai/g)).toHaveLength(1)
     expect(html).not.toContain('0 dari 0')
   })
