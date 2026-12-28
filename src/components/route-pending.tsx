@@ -1,45 +1,63 @@
 import { Skeleton } from '#/components/ui/skeleton'
 
+/** Blocks on the lamp field need a tint of the text colour, the default
+ *  hairline grey reads as dirt there. */
+const onLamp = 'bg-foreground/10'
+
 /** Shown when a route loader is still resolving after the pending threshold.
- *  Mirrors the shared page shell so the header and content do not jump. */
+ *  Mirrors the header, the lamp hero (text and photo) and the first room
+ *  listings so the page does not jump when it arrives. */
 export function RoutePending() {
   return (
     <div className="flex min-h-[100dvh] flex-col" aria-hidden>
-      <div className="sticky top-0 z-40 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Skeleton className="h-8 w-28 rounded-lg" />
-          <Skeleton className="h-8 w-16 rounded-lg" />
+      <div className="sticky top-0 z-40 bg-lamp">
+        <div className="mx-auto flex h-17 w-full max-w-page items-center justify-between gap-4 px-5 sm:h-20 sm:px-10">
+          <div className="flex items-center gap-2.5">
+            <Skeleton className={`size-9.5 rounded-sm ${onLamp}`} />
+            <Skeleton className={`h-6 w-24 ${onLamp}`} />
+          </div>
+          <Skeleton className={`h-5 w-16 ${onLamp}`} />
         </div>
       </div>
 
       <main id="konten" className="flex-1">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 pt-10 pb-14 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14 lg:pt-24">
-          <div>
-            <Skeleton className="h-12 w-4/5 rounded-lg sm:h-14" />
-            <Skeleton className="mt-5 h-5 w-full max-w-md rounded-md" />
-            <Skeleton className="mt-2.5 h-5 w-3/4 max-w-sm rounded-md" />
-            <Skeleton className="mt-8 h-12 w-40 rounded-lg" />
-          </div>
-          <Skeleton className="aspect-[4/3] w-full rounded-xl lg:aspect-[5/4]" />
-        </div>
-
-        <div className="bg-card">
-          <div className="mx-auto grid w-full max-w-6xl grid-cols-3 divide-x divide-border/60 px-4 sm:px-6">
-            {[0, 1, 2].map((item) => (
-              <div key={item} className="px-2 py-6 text-center sm:py-8">
-                <Skeleton className="mx-auto h-4 w-16 rounded-md" />
-                <Skeleton className="mx-auto mt-2.5 h-6 w-24 rounded-md sm:h-8" />
+        <div className="bg-lamp">
+          <div className="mx-auto grid w-full max-w-page gap-7 px-5 pt-3 pb-10 sm:px-10 lg:grid-cols-2 lg:items-center lg:gap-19 lg:pt-7 lg:pb-18">
+            <div>
+              <div className="space-y-2 md:space-y-4">
+                <Skeleton className={`h-9 w-3/5 md:h-15 ${onLamp}`} />
+                <Skeleton className={`h-9 w-4/5 md:h-15 ${onLamp}`} />
+                <Skeleton className={`h-9 w-5/6 md:h-15 ${onLamp}`} />
               </div>
-            ))}
+              <div className="mt-6 space-y-2.5">
+                <Skeleton className={`h-4 w-full max-w-md ${onLamp}`} />
+                <Skeleton className={`h-4 w-11/12 max-w-md ${onLamp}`} />
+                <Skeleton className={`h-4 w-2/3 max-w-xs ${onLamp}`} />
+              </div>
+              <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+                <Skeleton
+                  className={`h-15 w-full rounded-lg sm:w-60 ${onLamp}`}
+                />
+                <Skeleton className={`h-13 w-48 ${onLamp}`} />
+              </div>
+            </div>
+            <Skeleton
+              className={`aspect-[35/33] w-full rounded-2xl lg:aspect-auto lg:h-150 ${onLamp}`}
+            />
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <Skeleton className="h-8 w-48 rounded-lg sm:h-10" />
-          <Skeleton className="mt-3 h-5 w-full max-w-lg rounded-md" />
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
+        <div className="mx-auto w-full max-w-page px-5 py-15 sm:px-10 md:py-24">
+          <Skeleton className="h-9 w-56 md:h-12 md:w-80" />
+          <Skeleton className="mt-4 h-5 w-full max-w-sm" />
+          <div className="mt-10 grid gap-7 md:grid-cols-2">
             {[0, 1].map((item) => (
-              <Skeleton key={item} className="h-72 rounded-xl" />
+              <div key={item}>
+                <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+                <Skeleton className="mt-4 h-6 w-2/5" />
+                <Skeleton className="mt-3 h-4 w-3/5" />
+                <Skeleton className="mt-4 h-12 w-44 rounded-lg" />
+              </div>
             ))}
           </div>
         </div>

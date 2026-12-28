@@ -13,14 +13,27 @@ Di dalam Sheet:
   Sel krem boleh diubah, sel hijau pucat hanya dibaca, dan sel abu-abu
   terkunci. Catatan tiap kolom muncul saat nama kolom disentuh atau diarahkan.
 
+## Tampilan halaman depan
+
+Urutannya dari atas:
+
+1. Judul "Kamar kos yang rasanya seperti pulang", kalimat `tagline`, tombol
+   untuk melihat kamar, harga terendah, dan foto.
+2. **Pilih kamarmu**: tipe yang masih punya kamar tersedia, dari yang termurah.
+3. **Lampu menyala, kamarnya tersedia**: satu gambar rumah per lokasi, jendelanya
+   adalah kamar. Jendela yang menyala adalah kamar berstatus `kosong`.
+4. Fasilitas yang dimiliki semua lokasi aktif.
+5. **Ada yang mau ditanyakan?** berisi tombol WhatsApp.
+
 ## 1. Mengubah status kamar
 
 1. Buka Google Sheet dari HP, pilih tab `kamar`.
 2. Cari baris kamarnya, ketuk kolom `status`, pilih dari dropdown:
    `kosong`, `dibooking`, atau `terisi`.
 3. Buka bookmark **Perbarui website**.
-4. Buka website, tarik layar ke bawah untuk refresh. Warna kotak kamar di denah
-   sudah berubah.
+4. Buka website, tarik layar ke bawah untuk refresh. Kotak kamar di denah
+   sudah berubah: tersedia berwarna kuning penuh, dibooking bergaris tepi dengan
+   isi kuning muda, dan terisi abu-abu kehijauan polos.
 
 Tanpa langkah 3 pun perubahan tetap muncul sendiri dalam 1-2 menit.
 Bookmark itu hanya untuk yang tidak mau menunggu.
@@ -42,7 +55,8 @@ di tab `kamar`.
 3. Pastikan harga, luas, dan fasilitas semua kamar bertipe sama diisi sama.
 4. Buka bookmark **Perbarui website**.
 
-Kartu tipe baru langsung muncul di halaman lokasi.
+Tipe baru langsung muncul di halaman lokasi, dan di **Pilih kamarmu** pada
+halaman depan selama masih ada kamarnya yang `kosong`.
 
 ## 4. Menambah lokasi baru
 
@@ -52,7 +66,8 @@ Kartu tipe baru langsung muncul di halaman lokasi.
    Kolom `nomor_wa` boleh dikosongkan kalau memakai nomor utama.
 3. Tab `kamar`, tambah baris kamarnya. Kolom `lokasi_slug` pilih dari dropdown.
 4. Buka bookmark **Perbarui website**.
-5. Halaman `/locations/ubud` langsung ada.
+5. Halaman `/locations/ubud` langsung ada, dan rumahnya muncul di halaman
+   depan.
 
 ## 5. Menyembunyikan lokasi atau kamar
 
@@ -64,6 +79,9 @@ Datanya tetap tersimpan dan bisa ditampilkan lagi kapan saja.
 1. Unggah foto ke Google Drive, klik kanan > Share > **Anyone with the link**.
 2. Salin tautannya ke kolom `foto_urls`. Beberapa foto dipisah koma.
 3. Buka bookmark **Perbarui website**.
+
+Foto kamar paling menentukan tampilan website. Pakai foto yang terang dan
+mendatar (landscape).
 
 ## 7. Menggambar denah lantai (opsional)
 
