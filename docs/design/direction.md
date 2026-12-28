@@ -94,3 +94,9 @@ with a small note icon, never with a coloured dot.
 - A floor with many rooms: windows wrap; codes stay readable at 390px.
 - Missing photo: a quiet lamp-and-night window panel, never a broken image.
 - No shared facilities or no price: hide that part, never show "Rp 0".
+
+## Recorded differences
+
+- The footer keeps the full pre-revamp content and links (brand, office
+  address, WhatsApp number, location links, copyright) as task 1.1 required, so
+  it is taller than the single footer line in the reference images.

@@ -191,7 +191,7 @@ function House({
 }
 
 const windowShell =
-  'num flex h-14.5 w-full items-end justify-center rounded-md px-0.5 pb-1.5 text-center text-sm leading-tight font-semibold wrap-anywhere sm:h-19.5 sm:pb-2 sm:text-base sm:leading-tight'
+  'num flex h-14.5 w-full items-end justify-center rounded-md px-0.5 pb-1.5 text-center text-sm leading-tight font-semibold wrap-break-word sm:h-19.5 sm:pb-2 sm:text-base sm:leading-tight'
 
 function RoomWindow({
   room,
@@ -212,7 +212,7 @@ function RoomWindow({
     <button
       type="button"
       onClick={(event) => onSelectRoom(room, event.currentTarget)}
-      aria-label={`Lihat detail kamar ${room.kode} · ${room.tipe} · ${formatRupiah(room.harga_bulanan)} · ${statusLabel[room.status]}`}
+      aria-label={`Lihat detail kamar ${room.kode} · ${room.tipe}${room.harga_bulanan > 0 ? ` · ${formatRupiah(room.harga_bulanan)}` : ''} · ${statusLabel[room.status]}`}
       className={cn(
         windowShell,
         windowFill[room.status],

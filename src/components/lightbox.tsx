@@ -197,10 +197,11 @@ export function Lightbox({
               panRef.current = null
               setDragging(false)
             }}
+            tabIndex={0}
             aria-busy={!loaded}
             style={{ touchAction: zoomable ? 'none' : 'auto' }}
             className={cn(
-              'max-h-[82vh] overflow-auto overscroll-contain rounded-xl bg-card',
+              'max-h-[82vh] overflow-auto overscroll-contain rounded-xl bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               dragging
                 ? 'cursor-grabbing'
                 : zoomable

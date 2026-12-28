@@ -46,10 +46,8 @@
   --accent: #eef4ee;
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.55 0.19 27);
-  --destructive-foreground: #ffffff;
 
   --border: #d6e2d8;
-  --input: #d6e2d8;
   --ring: var(--primary-hover);
 
   /* Availability on a white ground: badges, room tiles and legends. */
@@ -59,15 +57,6 @@
   --status-dibooking-surface: #fff8e3;
   --status-terisi: var(--muted-foreground);
   --status-terisi-surface: #e3ebe5;
-
-  --sidebar: var(--background);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
 }
 
 @theme inline {
@@ -107,9 +96,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
-  --color-input: var(--input);
   --color-ring: var(--ring);
 
   --color-status-kosong: var(--status-kosong);
@@ -118,15 +105,6 @@
   --color-status-dibooking-surface: var(--status-dibooking-surface);
   --color-status-terisi: var(--status-terisi);
   --color-status-terisi-surface: var(--status-terisi-surface);
-
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 
   /* tag 10, window 11, button 14, room photo 24, hero photo 32 */
   --radius-sm: calc(var(--radius) - 4px);
@@ -139,10 +117,6 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-  }
-
-  html {
-    scroll-behavior: smooth;
   }
 
   body {
@@ -168,32 +142,10 @@
   }
 }
 
-/* One entrance move, used sparingly on first paint. A short fade and a small
-   rise, nothing that delays reading. The reduced-motion block below collapses
-   it, and `both` keeps the element hidden only for the split second before it
-   plays. Stagger with an inline or arbitrary `animation-delay`. */
+/* One entrance move: the lit window switches on as it scrolls into view. The
+   element's own fill is the lit state, so it simply stays lit where scroll
+   timelines are missing or reduced motion is asked for. */
 @layer utilities {
-  @keyframes kozy-reveal {
-    from {
-      opacity: 0;
-      transform: translateY(0.5rem);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  .reveal {
-    animation-name: kozy-reveal;
-    animation-duration: 0.55s;
-    animation-timing-function: var(--ease-home);
-    animation-fill-mode: both;
-  }
-
-  /* A lit window switching on as it scrolls into view. The element's own fill is
-     the lit state, so it simply stays lit where scroll timelines are missing or
-     reduced motion is asked for. */
   @keyframes kozy-lamp-on {
     from {
       background-color: var(--window-terisi);
@@ -210,82 +162,9 @@
       }
     }
   }
-
-  /* Soft elevation instead of a hard border. One shadow, tinted with the text
-     hue so it never reads as a grey box on the page. */
-  .card-soft {
-    box-shadow:
-      0 1px 2px rgb(23 48 42 / 5%),
-      0 6px 16px -6px rgb(23 48 42 / 8%);
-  }
-
-  .card-soft-hover:hover {
-    box-shadow:
-      0 1px 2px rgb(23 48 42 / 6%),
-      0 12px 30px -8px rgb(23 48 42 / 16%);
-  }
-
-  /* CTA attention: the icon rings once every few seconds, mostly at rest.
-     Hover pauses the loop and the button's own transform takes over. */
-  @keyframes kozy-cta-ring {
-    0%,
-    72%,
-    100% {
-      transform: rotate(0);
-    }
-    78% {
-      transform: rotate(-12deg);
-    }
-    84% {
-      transform: rotate(9deg);
-    }
-    90% {
-      transform: rotate(-4deg);
-    }
-    95% {
-      transform: rotate(0);
-    }
-  }
-
-  .cta-icon {
-    animation: kozy-cta-ring 4.5s ease-in-out infinite;
-    transform-origin: 50% 62%;
-  }
-
-  .group:hover .cta-icon {
-    animation-play-state: paused;
-  }
-
-  /* CTA nudge: an arrow that drifts forward on the same slow cadence. */
-  @keyframes kozy-cta-nudge {
-    0%,
-    68%,
-    100% {
-      transform: translateX(0);
-    }
-    80% {
-      transform: translateX(3px);
-    }
-    90% {
-      transform: translateX(0);
-    }
-  }
-
-  .cta-arrow {
-    animation: kozy-cta-nudge 4s ease-in-out infinite;
-  }
-
-  .group:hover .cta-arrow {
-    transform: translateX(3px);
-    animation-play-state: paused;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   *,
   *::before,
   *::after {

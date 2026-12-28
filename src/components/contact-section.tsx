@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { MessageCircle } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 
@@ -10,6 +11,7 @@ export function ContactSection({
   waNumber: string
   context?: string
 }) {
+  const headingId = useId()
   if (!waNumber) return null
 
   const message = context
@@ -17,10 +19,13 @@ export function ContactSection({
     : 'Halo, saya mau tanya soal kamar yang tersedia.'
 
   return (
-    <section className="bg-lamp">
+    <section aria-labelledby={headingId} className="bg-lamp">
       <div className="mx-auto flex w-full max-w-page flex-col gap-7 px-5 py-15 sm:px-10 md:flex-row md:items-center md:justify-between md:py-18">
         <div className="max-w-2xl">
-          <h2 className="text-[2.1875rem] leading-[1.05] md:text-5xl md:leading-[1.05]">
+          <h2
+            id={headingId}
+            className="text-[2.1875rem] leading-[1.05] md:text-5xl md:leading-[1.05]"
+          >
             Ada yang mau ditanyakan?
           </h2>
           <p className="mt-4 max-w-[65ch] text-lamp-muted">
