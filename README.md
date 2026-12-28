@@ -140,19 +140,19 @@ npm run check:sheet -- <link>     # validate a Sheet; falls back to SHEET_ID fro
 
 ## Troubleshooting
 
-| Symptom                                                  | Fix                                                                                                                               |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `check:sheet` says "not shared or unreachable"           | Set the Sheet's General access to **Anyone with the link > Viewer**, and use the normal `/spreadsheets/d/<id>/edit` link.         |
-| `/purge` says "Sheet unreachable" or "could not be read" | Same sharing check; open the Sheet once to be sure it is a Google Sheet (not an `.xlsx` file), then open `/purge` again.          |
-| `check:sheet` says a tab is missing or renamed           | Tab names are case-sensitive: `config`, `lokasi`/`locations`, `kamar`/`rooms`, and (if used) `denah`/`floor_plan`, all lowercase. |
-| `check:sheet` says a column is missing                   | Restore the exact header name in row 1; see [`docs/sheet-template.md`](docs/sheet-template.md).                                   |
-| `check:sheet` reports a row failure                      | Fix the listed field in that row; rows with an empty required cell are skipped by the site.                                       |
-| `check:sheet` says duplicate slug                        | Give every location row a unique `slug` (lowercase, no spaces).                                                                   |
-| `check:sheet` says the rooms tab has no matching slug    | Set `location_slug` (`lokasi_slug`) to a `slug` from the locations tab.                                                           |
-| `check:sheet` says `wa_default`/`whatsapp` is wrong      | Fill it in the `config` tab with the owner's number starting `628`, and replace `6280000000000`.                                  |
-| `/purge` says "Purge not switched on"                    | `PURGE_SECRET` is empty in `.env` or the host's environment variables; set it and redeploy.                                       |
-| Edits take more than 2 minutes                           | Normal CDN window; open the purge bookmark for an instant refresh.                                                                |
-| `check:sheet` notes that `denah`/`floor_plan` is missing | Optional tab; the room map still renders as a per-floor list.                                                                     |
+| Symptom                                                  | Fix                                                                                                                                                            |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:sheet` says "not shared or unreachable"           | Set the Sheet's General access to **Anyone with the link > Viewer**, and use the normal `/spreadsheets/d/<id>/edit` link.                                      |
+| `/purge` says "Sheet unreachable" or "could not be read" | Same sharing check; open the Sheet once to be sure it is a Google Sheet (not an `.xlsx` file), then open `/purge` again.                                       |
+| `check:sheet` says a tab is missing or renamed           | Tab names are case-sensitive: `config`, `lokasi`/`locations`, `kamar`/`rooms`, and (if used) `denah`/`floor_plan`, all lowercase.                              |
+| `check:sheet` says a column is missing                   | Restore the exact header name in row 1; see [`docs/sheet-template.md`](docs/sheet-template.md).                                                                |
+| `check:sheet` reports a row failure                      | Fix the listed field in that row; rows with an empty required cell are skipped by the site.                                                                    |
+| `check:sheet` says duplicate slug                        | Give every location row a unique `slug` (lowercase, no spaces).                                                                                                |
+| `check:sheet` says the rooms tab has no matching slug    | Set `location_slug` (`lokasi_slug`) to a `slug` from the locations tab.                                                                                        |
+| `check:sheet` says `wa_default`/`whatsapp` is wrong      | Fill it in the `config` tab with the owner's number: digits with the country code, no `+`, not starting with `0`, and replace the placeholder `6280000000000`. |
+| `/purge` says "Purge not switched on"                    | `PURGE_SECRET` is empty in `.env` or the host's environment variables; set it and redeploy.                                                                    |
+| Edits take more than 2 minutes                           | Normal CDN window; open the purge bookmark for an instant refresh.                                                                                             |
+| `check:sheet` notes that `denah`/`floor_plan` is missing | Optional tab; the room map still renders as a per-floor list.                                                                                                  |
 
 ## Stack
 
