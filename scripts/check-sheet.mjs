@@ -7,7 +7,11 @@
  * Fetches each tab from gviz and hands the bodies to src/lib/check-sheet.ts.
  * Prints one plain line per problem and exits 1 on any error.
  */
-import { checkSheet, extractSheetId } from '../src/lib/check-sheet.ts'
+import {
+  checkSheet,
+  extractSheetId,
+  formatProblem,
+} from '../src/lib/check-sheet.ts'
 import { fetchSheetTabs } from '../src/lib/tabs.ts'
 
 const raw = (process.argv[2] ?? process.env.SHEET_ID ?? '').trim()
@@ -20,8 +24,8 @@ if (!sheetId) {
 const tabs = await fetchSheetTabs(sheetId)
 const result = checkSheet(tabs)
 
-for (const note of result.notes) console.log(note)
-for (const error of result.errors) console.error(error)
+for (const note of result.notes) console.log(formatProblem(note, 'en'))
+for (const error of result.errors) console.error(formatProblem(error, 'en'))
 
 if (result.errors.length > 0) process.exit(1)
 
