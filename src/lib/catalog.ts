@@ -1,6 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { clearCatalogCache, getCatalog } from './sheet'
+import { clearCatalogCache, getCatalog, checkLiveSheet } from './sheet'
+import type { SheetProblem } from './check-sheet'
+import type { Locale } from '#/lib/i18n/locale'
 
 /** Every page reads through this. The handler body is stripped from the client
  *  bundle, so the Sheet URL and the seed data never ship to the browser.
@@ -9,70 +11,56 @@ export const loadCatalog = createServerFn({ method: 'GET' }).handler(() =>
   getCatalog(),
 )
 
+export type PurgeStatus = 'disabled' | 'forbidden' | 'unreadable' | 'updated'
+
+export type PurgeDiagnostics = {
+  source: 'sheet' | 'seed' | 'cache'
+  lokasi: number
+  kamar: number
+  bahasa: Locale
+  mata_uang: string
+  problems: Array<SheetProblem>
+  notes: Array<SheetProblem>
+}
+
 export type PurgeResult = {
-  ok: boolean
-  message: string
-  detail: string
-  /** Filled in after a successful purge so the client can confirm the Sheet was
-   *  actually read, and see which rows were dropped, without calling anyone. */
-  diagnostics?: {
-    source: 'sheet' | 'seed' | 'cache'
-    lokasi: number
-    kamar: number
-    skipped: Array<string>
+  status: PurgeStatus
+  /** Filled in only after a successful refresh so the page can confirm what
+   *  the Sheet returned, without ever carrying the secret. */
+  diagnostics?: PurgeDiagnostics
+}
+
+export async function refreshSheet(secret: string): Promise<PurgeResult> {
+  const expected = process.env.PURGE_SECRET ?? ''
+
+  if (!expected) return { status: 'disabled' }
+
+  if (secret !== expected) return { status: 'forbidden' }
+
+  clearCatalogCache()
+
+  // Re-read straight away so the page can report what the Sheet actually
+  // returned, not just that a cache was dropped.
+  const catalog = await getCatalog()
+
+  if (!catalog) return { status: 'unreadable' }
+
+  const check = await checkLiveSheet()
+
+  return {
+    status: 'updated',
+    diagnostics: {
+      source: catalog.source,
+      lokasi: catalog.lokasi.filter((item) => item.aktif).length,
+      kamar: catalog.kamar.filter((item) => item.aktif).length,
+      bahasa: catalog.config.bahasa ?? 'id',
+      mata_uang: catalog.config.mata_uang ?? 'IDR',
+      problems: check?.errors ?? [],
+      notes: check?.notes ?? [],
+    },
   }
 }
 
 export const purgeSheetCache = createServerFn({ method: 'GET' })
   .validator(z.object({ secret: z.string().default('') }))
-  .handler(async ({ data }): Promise<PurgeResult> => {
-    const expected = process.env.PURGE_SECRET ?? ''
-
-    if (!expected) {
-      return {
-        ok: false,
-        message: 'Fitur perbarui belum diaktifkan',
-        detail:
-          'Variabel PURGE_SECRET masih kosong di pengaturan hosting. Minta developer mengisinya sekali, setelah itu halaman ini berfungsi.',
-      }
-    }
-
-    if (data.secret !== expected) {
-      return {
-        ok: false,
-        message: 'Secret salah',
-        detail:
-          'Buka lagi dari bookmark yang diberikan saat serah terima, jangan diketik manual.',
-      }
-    }
-
-    clearCatalogCache()
-
-    // Re-read straight away so the page can report what the Sheet actually
-    // returned, not just that a cache was dropped.
-    const catalog = await getCatalog()
-
-    if (!catalog) {
-      return {
-        ok: true,
-        message: 'Cache dibersihkan, tetapi Sheet tidak bisa dibaca',
-        detail:
-          'Pembersihan berhasil. Belum ada salinan tersimpan sebagai cadangan, jadi pengunjung sementara melihat halaman tidak tersedia. Periksa lagi File > Share > Anyone with the link, Viewer, lalu buka tautan ini sekali lagi.',
-      }
-    }
-
-    const diagnostics = {
-      source: catalog.source,
-      lokasi: catalog.lokasi.filter((item) => item.aktif).length,
-      kamar: catalog.kamar.filter((item) => item.aktif).length,
-      skipped: catalog.skipped,
-    }
-
-    return {
-      ok: true,
-      message: 'Website sudah diperbarui',
-      detail:
-        'Buka halaman lokasi lalu tarik ke bawah untuk menyegarkan. Perubahannya terlihat dalam waktu satu menit.',
-      diagnostics,
-    }
-  })
+  .handler(({ data }) => refreshSheet(data.secret))
