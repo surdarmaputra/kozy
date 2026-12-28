@@ -4,3 +4,7 @@ publish = "dist/client"
 
 [build.environment]
 NODE_VERSION = "22"
+
+[template.environment]
+SHEET_ID = "Paste your Google Sheet id: the part between /d/ and / in the Sheet link"
+PURGE_SECRET = "Paste the secret from your AI: 32 or more letters and digits"
