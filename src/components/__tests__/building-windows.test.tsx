@@ -127,6 +127,10 @@ describe('BuildingWindows', () => {
     expect(html).toContain('1 dari 1 tersedia</p>')
     expect(html).not.toContain('mulai')
     expect(html).not.toMatch(/Rp\s*0/)
+    expect(buttonsIn(html)[0]).toContain(
+      'Lihat detail kamar A1 · Standard · Tersedia',
+    )
+    expect(html).not.toContain('Tanya kami')
   })
 
   it('shows only the base of a location without rooms', () => {

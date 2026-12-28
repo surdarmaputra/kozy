@@ -120,7 +120,7 @@ function Hero({
           <h1 className="max-w-[6.4em] text-[2.8125rem] leading-[0.98] sm:text-6xl sm:leading-[0.98] xl:text-[4.75rem] xl:leading-[0.98]">
             Kamar kos yang rasanya seperti pulang
           </h1>
-          <p className="mt-4 max-w-[33rem] text-lamp-muted lg:mt-6 lg:text-[1.1875rem]">
+          <p className="mt-4 max-w-[33rem] text-lamp-muted text-pretty lg:mt-6 lg:text-[1.1875rem]">
             {tagline}
           </p>
           <div className="mt-6 flex flex-col gap-x-6 gap-y-3.5 sm:flex-row sm:items-center lg:mt-8 lg:max-xl:gap-x-4">

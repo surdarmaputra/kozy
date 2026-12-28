@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Logo } from '#/components/logo'
+import { NavigationProgress } from '#/components/navigation-progress'
 import { cn } from '#/lib/utils'
 
 const navLink =
@@ -22,6 +23,7 @@ export function SiteHeader({
         tone === 'lamp' ? 'bg-lamp' : 'bg-background',
       )}
     >
+      <NavigationProgress />
       <div className="mx-auto flex h-17 w-full max-w-page items-center justify-between gap-4 px-5 sm:h-20 sm:px-10">
         <Link
           to="/"

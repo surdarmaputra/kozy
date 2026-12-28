@@ -220,8 +220,17 @@ const tileShell =
 function TileFace({ room }: { room: Kamar }) {
   return (
     <>
-      <span className="num text-sm leading-tight font-bold">{room.kode}</span>
-      <span className="num text-xs leading-tight">{room.luas_m2} m²</span>
+      <span
+        className={cn(
+          'num relative text-sm leading-tight font-bold',
+          room.catatan && 'pr-4',
+        )}
+      >
+        {room.kode}
+      </span>
+      <span className="num relative text-xs leading-tight">
+        {room.luas_m2} m²
+      </span>
       {room.catatan ? (
         <StickyNote
           className="absolute top-1.5 right-1.5 size-3.5"
@@ -270,11 +279,17 @@ function DimmedTile({ room, typeLabel }: { room: Kamar; typeLabel: string }) {
         aria-label={message}
         className={cn(
           tileShell,
-          tileStatus[room.status],
-          'cursor-help justify-end pb-1.5 opacity-30',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:opacity-100',
+          'cursor-help justify-end border-transparent bg-transparent pb-1.5 text-foreground',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         )}
       >
+        <span
+          aria-hidden
+          className={cn(
+            'absolute inset-0 rounded-md border opacity-35',
+            tileStatus[room.status],
+          )}
+        />
         <TileFace room={room} />
       </PopoverTrigger>
       <PopoverContent className="w-auto max-w-[15rem] px-3 py-2 text-sm">
