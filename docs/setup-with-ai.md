@@ -59,7 +59,7 @@ hides whatever is blank. I will not invent any data."
 Required (minimum):
 
 - Brand name: the kost name shown in the header and browser tab.
-- Main WhatsApp number, format `628...`, no `+` and no spaces.
+- Main WhatsApp number: digits with the country code, no `+` and no spaces, not starting with `0`; example `6281234567890` for Indonesia.
 - One location: location name. Choose a short lowercase slug with no spaces for
   the page address (for example `melati` from "Kos Melati"), and ask the owner
   to confirm it.
@@ -214,7 +214,7 @@ Short example:
 ```
 
 The `wa_default` above is only an example. Replace it with the owner's number
-from Step 1 (it starts with `62`); `check:sheet` rejects `6280000000000`.
+from Step 1 (digits with the country code); `check:sheet` rejects `6280000000000`.
 Status values `available`, `booked`, `occupied`, `kosong`, `dibooking`, and
 `terisi` are accepted. Leave optional fields blank when the owner has no
 answer.
@@ -632,7 +632,7 @@ refresh cells filled, and the handover includes all four items above.
 | `check:sheet` reports a row failure                        | Fix the listed field in that row; rows with an empty required cell are skipped by the site.                                                                  |
 | `check:sheet` says duplicate slug                          | Give every location row a unique `slug` (lowercase, no spaces).                                                                                              |
 | `check:sheet` says the rooms tab has no matching slug      | Set `location_slug` to a `slug` from the locations tab.                                                                                                      |
-| `check:sheet` says `wa_default` / `whatsapp` is wrong      | Fill it with the owner's number starting `628`, and replace the placeholder `6280000000000`.                                                                 |
+| `check:sheet` says `wa_default` / `whatsapp` is wrong      | Fill it with the owner's number: digits with the country code, no `+`, not starting with `0`, and replace the placeholder `6280000000000`.                   |
 | `/purge` says "Purge not switched on"                      | `PURGE_SECRET` is empty in the host's environment variables; set it and redeploy.                                                                            |
 | Edits take more than 2 minutes                             | Normal CDN window; open the purge bookmark or Refresh website link for an instant refresh.                                                                   |
 | `check:sheet` notes that `denah` / `floor_plan` is missing | Optional tab; the room map still renders as a per-floor list.                                                                                                |

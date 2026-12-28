@@ -61,7 +61,7 @@ Website menyembunyikan yang kosong. Saya tidak akan mengarang data."
 Wajib (minimal):
 
 - Nama brand: nama kos yang tampil di header dan judul tab browser.
-- Nomor WhatsApp utama, format `628...`, tanpa `+` dan tanpa spasi.
+- Nomor WhatsApp utama: digit dengan kode negara, tanpa `+` dan tanpa spasi, tidak diawali `0`; contoh `6281234567890` untuk Indonesia.
 - Satu lokasi: nama lokasi. Pilih slug pendek huruf kecil tanpa spasi untuk
   alamat halaman (contoh `melati` dari "Kos Melati"), lalu minta pemilik kos
   mengonfirmasi.
@@ -219,7 +219,7 @@ Tulis `my-kost.json` di root repositori, dengan bentuk yang sama seperti
 ```
 
 `wa_default` di atas hanya contoh. Ganti dengan nomor pemilik kos dari Langkah
-1 (diawali `62`); `check:sheet` menolak `6280000000000`. Nilai status `kosong`,
+1 (digit dengan kode negara); `check:sheet` menolak `6280000000000`. Nilai status `kosong`,
 `dibooking`, `terisi`, `available`, `booked`, dan `occupied` semuanya diterima.
 Kosongkan isian opsional kalau pemilik kos tidak punya jawabannya.
 
@@ -641,7 +641,7 @@ dua sel perbarui, dan serah terima memuat keempat item di atas.
 | `check:sheet` melaporkan baris gagal                         | Perbaiki isian yang disebut di baris itu; baris dengan sel wajib kosong dilewati oleh website.                                                            |
 | `check:sheet` bilang slug dobel                              | Beri setiap baris lokasi `slug` unik (huruf kecil, tanpa spasi).                                                                                          |
 | `check:sheet` bilang tab kamar tidak punya slug yang cocok   | Isi `lokasi_slug` dengan `slug` dari tab lokasi.                                                                                                          |
-| `check:sheet` bilang `wa_default` / `whatsapp` salah         | Isi dengan nomor pemilik kos yang diawali `628`, dan ganti contoh `6280000000000`.                                                                        |
+| `check:sheet` bilang `wa_default` / `whatsapp` salah         | Isi dengan nomor pemilik kos: digit dengan kode negara, tanpa `+`, tidak diawali `0`, dan ganti contoh `6280000000000`.                                   |
 | `/purge` bilang "Purge not switched on"                      | `PURGE_SECRET` kosong di variabel lingkungan host; isi lalu deploy ulang.                                                                                 |
 | Perubahan butuh lebih dari 2 menit                           | Jendela CDN normal; buka bookmark purge atau link Perbarui website untuk refresh instan.                                                                  |
 | `check:sheet` mencatat `denah` / `floor_plan` tidak ada      | Tab opsional; denah kamar tetap tampil sebagai daftar per lantai.                                                                                         |
