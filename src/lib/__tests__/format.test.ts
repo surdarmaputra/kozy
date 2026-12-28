@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { formatPrice, formatRupiah } from '../format'
+import { formatPrice } from '../format'
 
 describe('formatPrice', () => {
   it('defaults to Indonesian rupiah', () => {
     expect(formatPrice(1250000)).toBe('Rp 1.250.000')
-    expect(formatRupiah(1250000)).toBe('Rp 1.250.000')
   })
 
   it('formats English prices in the configured currency', () => {

@@ -22,7 +22,14 @@ The photos are Unsplash stock, not Kozy rooms. Real photos come from the Sheet.
 
 ## Colour
 
-Tokens live in `src/styles.css` (these hex values may become `oklch`).
+Default tokens live in `src/styles.css` (these hex values may become `oklch`).
+The owner may override `warna_utama` and `warna_aksen` in the Sheet `config`;
+`themeVars` in `src/lib/theme.ts` converts valid `#rrggbb` values to token
+overrides at runtime and adjusts contrast. Blank or malformed values keep the
+stylesheet defaults. `warna_utama` drives `night`, `wall`, `roof`,
+`window-terisi`, `night-muted`, and `primary-hover`; `warna_aksen` drives
+`lamp`, `lit`, and `status-kosong-surface`. Other status colours stay
+semantic.
 
 | Role                                | Value     |
 | ----------------------------------- | --------- |
@@ -78,8 +85,14 @@ with a small note icon, never with a coloured dot.
 2. "Pilih kamarmu": every type with an available room, cheapest first.
    "Chat via WhatsApp" carries the type context; "Lihat detail" opens the
    existing type dialog.
-3. "Lampu menyala, kamarnya tersedia": one house per location. Tapping a lit
-   window opens the existing room dialog. Replaces the location cards.
+3. Building band (default heading "Lampu menyala, kamarnya tersedia",
+   overridable with `judul_ketersediaan`): one house per active location. Each
+   floor is one row of windows, top floor first. A long floor row scrolls
+   sideways inside itself and the first available window scrolls into view.
+   Tapping a lit window opens the existing room dialog. More than 6 locations
+   show the first 6 houses behind a "Tampilkan semua lokasi (N)" / "Show all
+   locations (N)" button. With no rooms at all the heading falls back to
+   "Lokasi" / "Locations" and each house shows only its location card.
 4. Shared facilities: only what every active location has.
 5. "Ada yang mau ditanyakan?" contact band, then the footer.
 
@@ -88,12 +101,18 @@ with a small note icon, never with a coloured dot.
 ## States the images do not show
 
 - One location: one house, and copy that never says "kedua lokasi".
-- Three or more locations: houses wrap to further rows.
+- More than 6 locations: the first 6 houses show, with a show-all button for
+  the rest. Houses wrap to further rows inside that grid.
 - Nothing available: the hero button reads "Lihat kamar", every type is listed
   with "Penuh", and the evening heading does not claim that lamps are on.
-- A floor with many rooms: windows wrap; codes stay readable at 390px.
+- A floor with many rooms: that floor row scrolls sideways; codes stay readable
+  at 390px.
 - Missing photo: a quiet lamp-and-night window panel, never a broken image.
+- No rooms at all: the rooms section and room navigation are hidden, the hero
+  button reads "Lihat lokasi", and houses show location cards only.
 - No shared facilities or no price: hide that part, never show "Rp 0".
+- Blank second-language text: the filled language appears in both versions; no
+  automatic translation.
 
 ## Recorded differences
 

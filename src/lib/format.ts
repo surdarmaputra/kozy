@@ -41,8 +41,3 @@ export function formatPrice(
     return locale === 'id' ? 'Tanya kami' : 'Ask us'
   return formatterFor(locale, currency).format(value).replace(/\s/g, ' ')
 }
-
-/** Kept as a thin alias until task 3.1 removes the remaining callers. */
-export function formatRupiah(value: number): string {
-  return formatPrice(value, 'id', 'IDR')
-}
