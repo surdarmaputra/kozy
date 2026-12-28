@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { kamarSchema, lokasiSchema, parseRows } from '../schema'
 import { checkLiveSheet, clearCatalogCache, getCatalog } from '../sheet'
-import { __resetStore } from '../store'
+import { __flushStore, __resetStore } from '../store'
 import type { Catalog } from '../schema'
 
 function savedCatalog(): Catalog {
@@ -134,7 +134,10 @@ describe('getCatalog', () => {
     __resetStore()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    // A persist() started by this test writes to the CACHE_DIR active when the
+    // flush runs; settle it before removing the dir or the next test's dir.
+    await __flushStore()
     rmSync(dir, { recursive: true, force: true })
     for (const key of ENV_KEYS) {
       if (saved[key] === undefined) delete process.env[key]
