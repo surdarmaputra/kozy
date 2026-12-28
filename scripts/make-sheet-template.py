@@ -41,7 +41,7 @@ KOSONG_BG, KOSONG_FG = 'FFDCF3E4', 'FF156F45'
 BOOK_BG, BOOK_FG = 'FFFBEED5', 'FF8A5A16'
 ISI_BG, ISI_FG = 'FFF1EFEC', 'FF57534E'
 
-F = 'Plus Jakarta Sans'
+F = 'Figtree'
 thin = Side(style='thin', color=LINE)
 box = Border(left=thin, right=thin, top=thin, bottom=thin)
 
